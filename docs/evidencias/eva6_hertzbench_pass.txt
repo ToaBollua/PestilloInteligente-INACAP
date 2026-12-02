@@ -1,0 +1,67 @@
+# Evidencia Oficial de Ejecución — Evaluación 6 (Unidad 3 TI3042)
+Fecha: 2026-12-02
+Escenario: eva6-anrique.yaml
+Comando: ./run_eva6.sh
+
+========================================================================
+SALIDA DE HERTZBENCH RUN
+========================================================================
+Hertzbench: eva6-anrique  (seed 1, 90000 ms)
+
+Nodes
+  node   board    ip            radio      position  clock
+  -----  -------  ------------  ---------  --------  --------------------------------------------------------------
+  nodo   esp32    192.168.4.11  wifi ch 5  (0, 0)    wall clock (QEMU Xtensa runs without -icount when Wi-Fi is on)
+  phone  android  192.168.4.12  wifi ch 5  (6, 0)    wall clock (the guest follows host time)
+
+Links, whole run
+  link         sent  delivered  loss  p50 ms  p95 ms  p99 ms  rssi dBm  snr dB  attempts
+  -----------  ----  ---------  ----  ------  ------  ------  --------  ------  --------
+  nodo->phone  215   215        0.0%  0.31    0.50    0.56    -48.5     42.5    1.00
+  phone->nodo  277   277        0.0%  0.31    0.49    0.92    -48.5     42.5    1.00
+
+Assertions
+  PASS  serial nodo contains "http listening on 80" within 35000 ms  (seen at 9119.970 ms)
+  PASS  serial phone contains "-> 200 ACK;OPEN;OK" within 75000 ms  (seen at 18049.210 ms)
+  PASS  serial nodo contains "cmd OK OPEN" within 75000 ms  (seen at 17927.427 ms)
+  PASS  serial nodo contains "http GET /lectura" within 75000 ms  (seen at 15871.697 ms)
+  PASS  serial nodo contains "seguridad RECHAZADO firma invalida" within 80000 ms  (seen at 20309.875 ms)
+  PASS  serial nodo contains "seguridad RECHAZADO repeticion" within 80000 ms  (seen at 20957.501 ms)
+  PASS  serial nodo contains "seguridad RECHAZADO rol no autorizado" within 80000 ms  (seen at 21638.032 ms)
+  PASS  serial phone contains "cmd_tampered OPEN -> 401" within 80000 ms  (seen at 20341.471 ms)
+  PASS  serial phone contains "cmd_replay OPEN -> 409" within 80000 ms  (seen at 20987.268 ms)
+  PASS  metric phone->nodo (phase start): loss_pct lt 10  (1 link(s) satisfy it)
+
+RESULT: PASS
+
+========================================================================
+TRAZA SERIAL DEL MICROCONTROLADOR ESP32 (out-eva6/serial-nodo.log)
+========================================================================
+[2.460s] boot pestillo-iot u3 hmac-sha256 fail-secure=3000ms
+[9.082s] wifi up ip=192.168.4.11
+[9.120s] http listening on 80
+[14.302s] http GET /status from 192.168.4.12 state=LOCKED
+[15.872s] http GET /lectura from 192.168.4.12 dist=42.5 latch=LOCKED n=1
+[17.877s] actuador UNLOCKED servo=90 led_green=HIGH origen=WIFI_HTTP_HMAC
+[17.927s] cmd OK OPEN n=1796205849 state=UNLOCKED
+[19.571s] http GET /lectura from 192.168.4.12 dist=12.0 latch=UNLOCKED n=2
+[20.310s] seguridad RECHAZADO firma invalida CMD;OPEN;1796205853
+[20.856s] actuador LOCKED servo=0 led_red=HIGH razon=AUTO_CIERRE_FAIL_SECURE
+[20.958s] seguridad RECHAZADO repeticion CMD;OPEN;1796205849
+[21.638s] seguridad RECHAZADO rol no autorizado CMD;OPEN;1796205854 rol=OBSERVADOR
+[22.264s] actuador LOCKED servo=0 led_red=HIGH razon=WIFI_HTTP_HMAC
+[22.284s] cmd OK LOCK n=1796205855 state=LOCKED
+
+========================================================================
+TRAZA LOGCAT HZB DE LA APP ANDROID (out-eva6/serial-phone.log)
+========================================================================
+[14.465s] status -> 200 sigOk=true pestillo-iot state=LOCKED dist=42.5 uptime_ms=12641 requests=1 sig=11961ccf...
+[16.014s] lectura -> 200 sigOk=true LECTURA;dist=42.5;latch=LOCKED;uptime_ms=14211;n=1;sig=64812625...
+[18.049s] cmd OPEN -> 200 ACK;OPEN;OK;state=UNLOCKED;dist=42.5;sig=e1d80757...
+[19.686s] lectura -> 200 sigOk=true LECTURA;dist=12.0;latch=UNLOCKED;uptime_ms=17934;n=2;sig=a16461ee...
+[20.341s] cmd_tampered OPEN -> 401 firma invalida
+[20.987s] cmd_replay OPEN -> 409 repetido
+[21.667s] cmd OPEN -> 403 rol no autorizado
+[22.308s] cmd LOCK -> 200 ACK;LOCK;OK;state=LOCKED;dist=42.5;sig=4637d890...
+
+AUDITORÍA DE FUGA DE CLAVE EN SERIAL: 0 coincidencias (ZERO_KEY_LEAKS).

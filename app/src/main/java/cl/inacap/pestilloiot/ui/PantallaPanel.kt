@@ -36,9 +36,11 @@ fun PantallaPanel(
     val latchState by Sesion.latchState.collectAsState()
     val rolUsuario by Sesion.rolUsuario.collectAsState()
     val ultimoLog by Sesion.ultimoLog.collectAsState()
+    val medioActual by Sesion.medio.collectAsState()
 
-    val esOperador = (rolUsuario == "OPERADOR")
+    val esOperador = (rolUsuario == "OPERADOR" || rolUsuario == "ADMIN")
     val esAbierto = (latchState == "UNLOCKED")
+    val esModoHttp = (medioActual == cl.inacap.pestilloiot.MedioConexion.WIFI_HTTP)
 
     Scaffold(
         containerColor = CyberBg,
@@ -199,6 +201,50 @@ fun PantallaPanel(
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace
                 )
+            }
+
+            if (esModoHttp) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { Sesion.solicitarBloqueoRemotoHttp() },
+                        enabled = esOperador && estadoEnlace == EstadoEnlace.CONECTADO,
+                        modifier = Modifier.weight(1f).height(44.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = NeonCyan)
+                    ) {
+                        Text("BLOQUEAR", fontFamily = FontFamily.Monospace, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                    OutlinedButton(
+                        onClick = { Sesion.consultarLecturaHttpManual() },
+                        enabled = estadoEnlace == EstadoEnlace.CONECTADO,
+                        modifier = Modifier.weight(1f).height(44.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = NeonGreen)
+                    ) {
+                        Text("LEER /lectura", fontFamily = FontFamily.Monospace, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { Sesion.probarFirmaAdulteradaHttp() },
+                    enabled = estadoEnlace == EstadoEnlace.CONECTADO,
+                    modifier = Modifier.fillMaxWidth().height(44.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = NeonPink)
+                ) {
+                    Icon(Icons.Default.Warning, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        "PRUEBA FIRMA ADULTERADA (ESPERADO 401)",
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
 
             if (!esOperador) {

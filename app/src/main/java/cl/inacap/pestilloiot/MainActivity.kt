@@ -33,13 +33,20 @@ class MainActivity : ComponentActivity() {
         Sesion.inicializar(this)
         solicitarPermisosEnTiempoDeEjecucion()
 
+        // Extra inyectado por Hertzbench (am start --es board_url http://192.168.4.11/)
+        val boardUrl = intent?.getStringExtra("board_url")
+        if (!boardUrl.isNullOrBlank()) {
+            Sesion.rolUsuario.value = "OPERADOR"
+            Sesion.conectarPanelHttp(boardUrl, ejecutarAutoPrueba = true)
+        }
+
         setContent {
             cl.inacap.pestilloiot.ui.theme.PestilloTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    AppNavegacion()
+                    AppNavegacion(rutaInicialOverride = if (!boardUrl.isNullOrBlank()) "panel" else null)
                 }
             }
         }
@@ -73,9 +80,9 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun AppNavegacion() {
+fun AppNavegacion(rutaInicialOverride: String? = null) {
     val navController = rememberNavController()
-    val rutaInicial = if (FirestoreService.usuarioActual() != null) "conexion" else "login"
+    val rutaInicial = rutaInicialOverride ?: if (FirestoreService.usuarioActual() != null) "conexion" else "login"
 
     NavHost(
         navController = navController,

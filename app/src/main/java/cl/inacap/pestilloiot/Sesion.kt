@@ -4,6 +4,7 @@ import android.content.Context
 import cl.inacap.pestilloiot.datos.FirestoreService
 import cl.inacap.pestilloiot.enlace.BluetoothEnlace
 import cl.inacap.pestilloiot.enlace.Enlace
+import cl.inacap.pestilloiot.enlace.EnlaceHttp
 import cl.inacap.pestilloiot.enlace.EstadoEnlace
 import cl.inacap.pestilloiot.enlace.Mensaje
 import cl.inacap.pestilloiot.enlace.TipoMensaje
@@ -28,7 +29,8 @@ enum class ModoOperacion {
 
 enum class MedioConexion {
     BLUETOOTH,
-    WIFI
+    WIFI,
+    WIFI_HTTP
 }
 
 object Sesion {
@@ -36,6 +38,7 @@ object Sesion {
     private val scope = CoroutineScope(Dispatchers.Main + Job())
     private var jobLectura: Job? = null
     private var jobTemporizadorAutoLock: Job? = null
+    private var jobPollingHttp: Job? = null
 
     private var appContext: Context? = null
     var enlaceActivo: Enlace? = null
@@ -44,6 +47,7 @@ object Sesion {
     val modo = MutableStateFlow(ModoOperacion.NINGUNO)
     val medio = MutableStateFlow(MedioConexion.BLUETOOTH)
     val rolUsuario = MutableStateFlow("OBSERVADOR") // "OPERADOR" o "OBSERVADOR"
+    val urlHttpNodo = MutableStateFlow("http://192.168.4.11/")
 
     private val _estadoEnlace = MutableStateFlow(EstadoEnlace.DESCONECTADO)
     val estadoEnlace: StateFlow<EstadoEnlace> = _estadoEnlace.asStateFlow()
@@ -270,16 +274,150 @@ object Sesion {
     }
 
     /**
+     * Conecta el Panel al ESP32 mediante HTTP sobre Wi-Fi con firma HMAC-SHA256 (Unidad 3 / Hertzbench).
+     * Cuando ejecutarAutoPrueba=true (extra board_url en emulación), ejecuta la batería completa:
+     * /status -> /lectura -> OPEN válido (200) -> firma alterada (401) -> replay (409) -> rol denegado (403) -> LOCK (200).
+     */
+    fun conectarPanelHttp(baseUrl: String, ejecutarAutoPrueba: Boolean = false) {
+        cerrarEnlace()
+        modo.value = ModoOperacion.PANEL
+        medio.value = MedioConexion.WIFI_HTTP
+        val urlNorm = EnlaceHttp.normalizarBaseUrl(baseUrl)
+        urlHttpNodo.value = urlNorm
+        _estadoEnlace.value = EstadoEnlace.CONECTANDO
+        _ultimoLog.value = "Conectando vía Wi-Fi HTTP + HMAC-SHA256 a $urlNorm..."
+
+        jobPollingHttp = scope.launch {
+            // Esperar a que el ESP32 levante su WebServer en la red Wi-Fi simulada
+            var conectado = false
+            while (!conectado) {
+                val st = EnlaceHttp.consultarStatus(appContext, urlNorm)
+                if (st.codigoHttp == 200) {
+                    conectado = true
+                    _estadoEnlace.value = EstadoEnlace.CONECTADO
+                    st.estadoLatch?.let { _latchState.value = it }
+                    st.distanciaCm?.let { _distancia.value = it }
+                    _ultimoLog.value = "Enlace Wi-Fi HTTP activo (HMAC OK=${st.firmaValida}): ${st.cuerpo.substringBefore(" sig=")}"
+                } else {
+                    _ultimoLog.value = "Esperando nodo ESP32 en $urlNorm (${st.cuerpo})..."
+                    delay(1500)
+                }
+            }
+
+            // Lectura inicial de telemetría firmada (/lectura)
+            val lecInicial = EnlaceHttp.consultarLectura(appContext, urlNorm)
+            if (lecInicial.codigoHttp == 200 && lecInicial.firmaValida) {
+                lecInicial.estadoLatch?.let { _latchState.value = it }
+                lecInicial.distanciaCm?.let { _distancia.value = it }
+            }
+
+            // Secuencia automática verificable por aserciones de Hertzbench
+            if (ejecutarAutoPrueba) {
+                delay(500)
+                // 1. Comando válido firmado por OPERADOR -> 200 ACK
+                val respOpen = EnlaceHttp.enviarComando(appContext, urlNorm, "OPEN", rol = "OPERADOR")
+                if (respOpen.codigoHttp == 200) {
+                    respOpen.estadoLatch?.let { _latchState.value = it }
+                    respOpen.distanciaCm?.let { _distancia.value = it }
+                    _ultimoLog.value = "CMD OPEN aceptado (200, firmaRespOK=${respOpen.firmaValida})"
+                }
+                val contadorValido = EnlaceHttp.ultimoContadorEnviado()
+
+                delay(500)
+                // 2. Telemetría tras apertura (/lectura)
+                val lecAbierto = EnlaceHttp.consultarLectura(appContext, urlNorm)
+                if (lecAbierto.codigoHttp == 200) {
+                    lecAbierto.estadoLatch?.let { _latchState.value = it }
+                    lecAbierto.distanciaCm?.let { _distancia.value = it }
+                }
+
+                delay(500)
+                // 3. Prueba de firma adulterada -> 401 firma invalida
+                val respTampered = EnlaceHttp.enviarComando(
+                    appContext, urlNorm, "OPEN", rol = "OPERADOR", alterarFirma = true
+                )
+                _ultimoLog.value = "Prueba firma alterada -> HTTP ${respTampered.codigoHttp} (${respTampered.cuerpo})"
+
+                delay(500)
+                // 4. Prueba de repetición (Anti-Replay) -> 409 repetido
+                val respReplay = EnlaceHttp.enviarComando(
+                    appContext, urlNorm, "OPEN", rol = "OPERADOR", contadorForzado = contadorValido
+                )
+                _ultimoLog.value = "Prueba anti-replay -> HTTP ${respReplay.codigoHttp} (${respReplay.cuerpo})"
+
+                delay(500)
+                // 5. Prueba RBAC con rol OBSERVADOR -> 403 rol no autorizado
+                val respRbac = EnlaceHttp.enviarComando(
+                    appContext, urlNorm, "OPEN", rol = "OBSERVADOR"
+                )
+                _ultimoLog.value = "Prueba RBAC OBSERVADOR -> HTTP ${respRbac.codigoHttp} (${respRbac.cuerpo})"
+
+                delay(500)
+                // 6. Cierre controlado firmado -> 200 ACK
+                val respLock = EnlaceHttp.enviarComando(appContext, urlNorm, "LOCK", rol = "OPERADOR")
+                if (respLock.codigoHttp == 200) {
+                    respLock.estadoLatch?.let { _latchState.value = it }
+                    respLock.distanciaCm?.let { _distancia.value = it }
+                    _ultimoLog.value = "CMD LOCK aceptado (200). Verificación bidireccional segura completa."
+                }
+            }
+
+            // Polling continuo de /lectura para monitoreo bidireccional y evaluación de estabilidad
+            while (medio.value == MedioConexion.WIFI_HTTP) {
+                delay(2000)
+                val lec = EnlaceHttp.consultarLectura(appContext, urlNorm)
+                if (lec.codigoHttp == 200 && lec.firmaValida) {
+                    _estadoEnlace.value = EstadoEnlace.CONECTADO
+                    lec.estadoLatch?.let { _latchState.value = it }
+                    lec.distanciaCm?.let { _distancia.value = it }
+                } else {
+                    _estadoEnlace.value = EstadoEnlace.ERROR
+                    _ultimoLog.value = "Pérdida de enlace o firma inválida en /lectura (HTTP ${lec.codigoHttp})"
+                }
+            }
+        }
+    }
+
+    /**
      * Enviar orden de apertura desde el Panel Operador
      */
     fun solicitarAperturaRemota(): Boolean {
-        if (rolUsuario.value != "OPERADOR") {
+        if (rolUsuario.value != "OPERADOR" && rolUsuario.value != "ADMIN") {
             _ultimoLog.value = "ACCESO DENEGADO: Rol de Observador sin permiso de apertura."
             return false
         }
         if (_estadoEnlace.value != EstadoEnlace.CONECTADO) {
             _ultimoLog.value = "ERROR: Enlace no conectado."
             return false
+        }
+
+        if (medio.value == MedioConexion.WIFI_HTTP) {
+            val urlNorm = urlHttpNodo.value
+            val rolActual = rolUsuario.value
+            scope.launch {
+                val resp = EnlaceHttp.enviarComando(appContext, urlNorm, "OPEN", rol = rolActual)
+                if (resp.codigoHttp == 200) {
+                    resp.estadoLatch?.let { _latchState.value = it }
+                    resp.distanciaCm?.let { _distancia.value = it }
+                    _ultimoLog.value = "HTTP 200 ACK OPEN (HMAC OK=${resp.firmaValida})"
+                    appContext?.let { ctx ->
+                        Notificaciones.mostrarNotificacion(
+                            ctx,
+                            "Pestillo Abierto (Wi-Fi HMAC)",
+                            "Comando OPEN autenticado y ejecutado en ESP32."
+                        )
+                    }
+                    FirestoreService.registrarEventoAcceso(
+                        accion = "APERTURA_WIFI_HMAC",
+                        estado = "UNLOCKED",
+                        distancia = _distancia.value,
+                        rol = rolActual
+                    )
+                } else {
+                    _ultimoLog.value = "RECHAZO ESP32 HTTP ${resp.codigoHttp}: ${resp.cuerpo}"
+                }
+            }
+            return true
         }
 
         val payloadSeguro = Cripto.empaquetarComandoSeguro("OPEN", rolUsuario.value)
@@ -294,6 +432,65 @@ object Sesion {
             rol = rolUsuario.value
         )
         return true
+    }
+
+    fun solicitarBloqueoRemotoHttp(): Boolean {
+        if (rolUsuario.value != "OPERADOR" && rolUsuario.value != "ADMIN") {
+            _ultimoLog.value = "ACCESO DENEGADO: Rol sin permiso de bloqueo."
+            return false
+        }
+        if (medio.value != MedioConexion.WIFI_HTTP) return false
+        val urlNorm = urlHttpNodo.value
+        val rolActual = rolUsuario.value
+        scope.launch {
+            val resp = EnlaceHttp.enviarComando(appContext, urlNorm, "LOCK", rol = rolActual)
+            if (resp.codigoHttp == 200) {
+                resp.estadoLatch?.let { _latchState.value = it }
+                resp.distanciaCm?.let { _distancia.value = it }
+                _ultimoLog.value = "HTTP 200 ACK LOCK (HMAC OK=${resp.firmaValida})"
+            } else {
+                _ultimoLog.value = "Error LOCK HTTP ${resp.codigoHttp}: ${resp.cuerpo}"
+            }
+        }
+        return true
+    }
+
+    /**
+     * Botón de prueba exigido en Unidad 3: envía un comando con firma HMAC alterada.
+     * El ESP32 debe responder HTTP 401 (firma invalida) y registrar el rechazo en Serial.
+     */
+    fun probarFirmaAdulteradaHttp() {
+        if (medio.value != MedioConexion.WIFI_HTTP) {
+            _ultimoLog.value = "Esta prueba requiere enlace Wi-Fi HTTP (HMAC)."
+            return
+        }
+        val urlNorm = urlHttpNodo.value
+        val rolActual = rolUsuario.value
+        scope.launch {
+            val resp = EnlaceHttp.enviarComando(
+                context = appContext,
+                baseUrl = urlNorm,
+                accion = "OPEN",
+                rol = rolActual,
+                alterarFirma = true
+            )
+            _ultimoLog.value = "PRUEBA FIRMA ALTERADA -> HTTP ${resp.codigoHttp}: ${resp.cuerpo}"
+        }
+    }
+
+    fun consultarLecturaHttpManual() {
+        if (medio.value != MedioConexion.WIFI_HTTP) return
+        val urlNorm = urlHttpNodo.value
+        scope.launch {
+            val lec = EnlaceHttp.consultarLectura(appContext, urlNorm)
+            if (lec.codigoHttp == 200) {
+                lec.estadoLatch?.let { _latchState.value = it }
+                lec.distanciaCm?.let { _distancia.value = it }
+                _ultimoLog.value = "LECTURA HTTP 200 (HMAC OK=${lec.firmaValida}): dist=${_distancia.value}cm latch=${_latchState.value}"
+            } else {
+                _ultimoLog.value = "Error /lectura HTTP ${lec.codigoHttp}: ${lec.cuerpo}"
+            }
+        }
     }
 
     fun forzarBloqueoSeguro(razon: String) {
@@ -314,6 +511,8 @@ object Sesion {
     fun cerrarEnlace() {
         jobLectura?.cancel()
         jobTemporizadorAutoLock?.cancel()
+        jobPollingHttp?.cancel()
+        jobPollingHttp = null
         enlaceActivo?.cerrar()
         enlaceActivo = null
         _estadoEnlace.value = EstadoEnlace.DESCONECTADO

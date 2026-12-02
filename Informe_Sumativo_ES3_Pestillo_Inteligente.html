@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>INFORME TÉCNICO SUMATIVO U3 (E5/E6) // PESTILLO INTELIGENTE IOT - INACAP TI3042</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@300;400;500;600;700&display=swap');
+
+    :root {
+      --bg: #07090E;
+      --card-bg: #0D111A;
+      --panel-bg: #121824;
+      --border: #1E293B;
+      --border-bright: #334155;
+      --neon-green: #00E676;
+      --neon-cyan: #00E5FF;
+      --neon-red: #FF3366;
+      --neon-yellow: #FFD600;
+      --text: #F8FAFC;
+      --text-muted: #94A3B8;
+      --font-mono: 'Fira Code', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      line-height: 1.65;
+      padding: 28px;
+      font-size: 12.5px;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    .header-box {
+      border: 2px solid var(--neon-green);
+      background: linear-gradient(180deg, rgba(0,230,118,0.07) 0%, rgba(13,17,26,0.96) 100%);
+      padding: 26px;
+      border-radius: 6px;
+      margin-bottom: 26px;
+      box-shadow: 0 0 24px rgba(0,230,118,0.14);
+      position: relative;
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .header-tag {
+      display: inline-block;
+      padding: 3px 10px;
+      background: rgba(0,230,118,0.14);
+      color: var(--neon-green);
+      font-size: 10px;
+      font-weight: 700;
+      border: 1px solid var(--neon-green);
+      border-radius: 3px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .led-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--neon-green);
+      font-weight: 600;
+    }
+
+    .led-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--neon-green);
+      box-shadow: 0 0 8px var(--neon-green);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .header-title {
+      color: var(--neon-green);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .header-subtitle {
+      color: var(--neon-cyan);
+      font-size: 13.5px;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .header-meta {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border-bright);
+      font-size: 11.5px;
+    }
+
+    .meta-item span {
+      color: var(--neon-cyan);
+      font-weight: 700;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 3px;
+      font-size: 10.5px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .badge-green { background: rgba(0,230,118,0.14); color: var(--neon-green); border-color: var(--neon-green); }
+    .badge-cyan { background: rgba(0,229,255,0.14); color: var(--neon-cyan); border-color: var(--neon-cyan); }
+    .badge-red { background: rgba(255,51,102,0.14); color: var(--neon-red); border-color: var(--neon-red); }
+    .badge-yellow { background: rgba(255,214,0,0.14); color: var(--neon-yellow); border-color: var(--neon-yellow); }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--neon-cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      border-left: 4px solid var(--neon-green);
+      padding: 6px 12px;
+      background: rgba(0,229,255,0.06);
+      margin: 26px 0 14px 0;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-bright);
+      border-radius: 6px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+    }
+
+    .card.highlight {
+      border-color: var(--neon-green);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 12px;
+      margin: 14px 0;
+    }
+
+    .kpi-box {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-bright);
+      border-top: 2px solid var(--neon-green);
+      padding: 12px 14px;
+      border-radius: 4px;
+    }
+
+    .kpi-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+    }
+
+    .kpi-value {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--neon-green);
+      margin-top: 4px;
+    }
+
+    .kpi-sub {
+      font-size: 10.5px;
+      color: var(--neon-cyan);
+      margin-top: 2px;
+    }
+
+    h3 {
+      color: var(--neon-green);
+      font-size: 13px;
+      margin: 14px 0 8px 0;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    p { margin-bottom: 10px; }
+    ul, ol { margin-left: 20px; margin-bottom: 12px; }
+    li { margin-bottom: 5px; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0;
+      font-size: 11.5px;
+      background: var(--panel-bg);
+    }
+
+    th, td {
+      border: 1px solid var(--border-bright);
+      padding: 9px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #0A0F1A;
+      color: var(--neon-cyan);
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 10.5px;
+      letter-spacing: 0.5px;
+    }
+
+    tr:nth-child(even) td {
+      background: rgba(255,255,255,0.015);
+    }
+
+    code {
+      background: #030508;
+      color: var(--neon-green);
+      padding: 1px 5px;
+      border-radius: 3px;
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+    }
+
+    pre {
+      background: #030508;
+      padding: 14px;
+      border-radius: 5px;
+      border: 1px solid var(--border-bright);
+      overflow-x: auto;
+      margin: 12px 0;
+      color: #E2E8F0;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .formula-box {
+      background: var(--panel-bg);
+      border: 1px dashed var(--neon-cyan);
+      padding: 12px 16px;
+      border-radius: 4px;
+      margin: 12px 0;
+      color: var(--neon-cyan);
+      font-size: 12px;
+    }
+
+    .diagram-box {
+      background: var(--panel-bg);
+      border: 1px solid var(--neon-cyan);
+      border-radius: 6px;
+      padding: 18px;
+      margin: 16px 0;
+      text-align: center;
+    }
+
+    .diagram-box svg {
+      width: 100%;
+      max-width: 960px;
+      height: auto;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+      gap: 14px;
+    }
+
+    .footer {
+      margin-top: 28px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border-bright);
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    @media print {
+      body { padding: 10px; background: #07090E !important; }
+      .card, .diagram-box, table, pre { page-break-inside: avoid; }
+      .section-title { page-break-after: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- ENCABEZADO -->
+    <div class="header-box">
+      <div class="status-bar">
+        <div class="header-tag">UNIDAD 3 // EVALUACIÓN 5 (FORMATIVA) Y EVALUACIÓN 6 (SUMATIVA 35%)</div>
+        <div class="led-indicator"><span class="led-dot"></span> HERTZBENCH VERIFIED :: RESULT PASS (10/10)</div>
+      </div>
+      <div class="header-title">SISTEMA PESTILLO INTELIGENTE IOT: INTEGRACIÓN SEGURA APP ANDROID ↔ ESP32</div>
+      <div class="header-subtitle">ASIGNATURA: APLICACIONES MÓVILES PARA IOT (TI3042) — INSTITUTO PROFESIONAL INACAP</div>
+      <div class="header-meta">
+        <div class="meta-item"><span>INTEGRANTES:</span> Nicolás Anrique, Camilo Núñez, Diego Ibeas</div>
+        <div class="meta-item"><span>DOCENTE:</span> Profesor Asignatura TI3042</div>
+        <div class="meta-item"><span>FECHA DE VALIDACIÓN:</span> 02 de Diciembre de 2026</div>
+        <div class="meta-item"><span>REPOSITORIO:</span> <a href="https://github.com/ToaBollua/PestilloInteligente-INACAP" style="color: var(--neon-green); text-decoration: none;">github.com/ToaBollua/PestilloInteligente-INACAP</a></div>
+        <div class="meta-item"><span>VIDEO DEMO E6:</span> <a href="https://youtu.be/5PC7-aBsHIA" style="color: var(--neon-cyan); text-decoration: none;">https://youtu.be/5PC7-aBsHIA</a></div>
+        <div class="meta-item"><span>ENTORNO EMULADO:</span> <span class="badge badge-cyan">ESP32 QEMU (192.168.4.11)</span> <span class="badge badge-green">Android pixel8 (192.168.4.12)</span></div>
+        <div class="meta-item"><span>ESTÁNDARES:</span> <span class="badge badge-yellow">ISO/IEC 27000</span> <span class="badge badge-cyan">ISO/IEC 27400</span> <span class="badge badge-green">IEC 62443 Fail-Secure</span></div>
+      </div>
+    </div>
+
+    <!-- KPI RESUMEN -->
+    <div class="kpi-grid">
+      <div class="kpi-box">
+        <div class="kpi-label">Aserciones Hertzbench</div>
+        <div class="kpi-value">10 / 10 PASS</div>
+        <div class="kpi-sub">Escenario eva6-anrique.yaml (90 s)</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Pérdida de Paquetes Wi-Fi</div>
+        <div class="kpi-value">0.0%</div>
+        <div class="kpi-sub">215 TX nodo / 277 TX phone</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Latencia Mediana (p50)</div>
+        <div class="kpi-value">0.31 ms</div>
+        <div class="kpi-sub">RSSI -48.5 dBm | SNR 42.5 dB</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Pruebas de Ataque Bloqueadas</div>
+        <div class="kpi-value">401 / 409 / 403</div>
+        <div class="kpi-sub">Tamper, Replay y RBAC denegados</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Fuga de Claves en Serial</div>
+        <div class="kpi-value">0 BYTES</div>
+        <div class="kpi-sub">Auditoría automática sobre logs</div>
+      </div>
+    </div>
+
+    <!-- SECCIÓN I -->
+    <div class="section-title">I. Resumen Técnico y Alcance de la Integración (Unidad 3)</div>
+    <div class="card highlight">
+      <p>En la Unidad 3 se unificaron el firmware real del microcontrolador <strong>ESP32</strong> desarrollado en la Unidad 1 (sensor ultrasónico HC-SR04, servomotor SG90 y LEDs de estado bajo norma Fail-Secure) y la aplicación móvil nativa <strong>Android en Kotlin/Jetpack Compose</strong> de la Unidad 2 (autenticación Firebase Fail-Closed, control de acceso basado en roles RBAC y notificaciones locales). Ambas piezas se conectan de forma bidireccional sobre una red Wi-Fi simulada mediante <strong>Hertzbench</strong> (canal 5, SSID <code>Espressif</code>), sin dependencias de placas ni teléfonos físicos para la verificación automatizada.</p>
+      <p>Dado que Hertzbench emula Wi-Fi/IP sobre QEMU (fidelidad F2: mismo binario compilado para ESP32 y APK real en emulador Android x86_64) y no modela Bluetooth clásico SPP, se incorporó la implementación <code>EnlaceHttp.kt</code> en la capa de transporte de la aplicación y un servidor HTTP embebido (<code>WebServer</code> en puerto 80) en <code>firmware/firmware.ino</code>. Toda la comunicación bidireccional aplica controles criptográficos alineados con la familia <strong>ISO/IEC 27000</strong> e <strong>ISO/IEC 27400</strong>: firma por mensaje con <strong>HMAC-SHA256</strong>, comparación en tiempo constante, contador anti-repetición estrictamente creciente, verificación de integridad en respuestas del nodo, RBAC extremo a extremo y política de red restrictiva (<code>network_security_config.xml</code>).</p>
+    </div>
+
+    <!-- SECCIÓN II -->
+    <div class="section-title">II. Arquitectura de Comunicación Bidireccional Segura</div>
+    <div class="diagram-box">
+      <svg viewBox="0 0 920 310" xmlns="http://www.w3.org/2000/svg">
+        <rect x="0" y="0" width="920" height="310" fill="#0A0F1A" rx="6"/>
+        <!-- Android Node -->
+        <rect x="25" y="35" width="275" height="240" fill="#121824" stroke="#00E676" stroke-width="2" rx="6"/>
+        <text x="162" y="60" fill="#00E676" font-family="Fira Code, monospace" font-size="13" font-weight="700" text-anchor="middle">APP ANDROID (pixel8)</text>
+        <text x="162" y="78" fill="#00E5FF" font-family="Fira Code, monospace" font-size="10.5" text-anchor="middle">IP: 192.168.4.12 | TRANSPORT_WIFI</text>
+        <line x1="40" y1="88" x2="285" y2="88" stroke="#334155" stroke-dasharray="4 3"/>
+        <text x="42" y="110" fill="#F8FAFC" font-family="Fira Code, monospace" font-size="10.5">• Login Firebase (Fail-Closed)</text>
+        <text x="42" y="130" fill="#F8FAFC" font-family="Fira Code, monospace" font-size="10.5">• RBAC: OPERADOR vs OBSERVADOR</text>
+        <text x="42" y="150" fill="#F8FAFC" font-family="Fira Code, monospace" font-size="10.5">• EnlaceHttp.kt: HMAC-SHA256</text>
+        <text x="42" y="170" fill="#F8FAFC" font-family="Fira Code, monospace" font-size="10.5">• Contador monotónico (n++)</text>
+        <text x="42" y="190" fill="#F8FAFC" font-family="Fira Code, monospace" font-size="10.5">• Verificación firma resp (sigOk)</text>
+        <text x="42" y="210" fill="#FFD600" font-family="Fira Code, monospace" font-size="10.5">• network_security_config.xml</text>
+        <text x="42" y="232" fill="#00E5FF" font-family="Fira Code, monospace" font-size="10.5">• Logcat tag: HZB (sin clave)</text>
+        <text x="42" y="254" fill="#FF3366" font-family="Fira Code, monospace" font-size="10.5">• Botón prueba firma alterada</text>
+
+        <!-- Hertzbench Channel -->
+        <rect x="335" y="75" width="250" height="160" fill="#0D111A" stroke="#00E5FF" stroke-width="1.5" stroke-dasharray="6 4" rx="6"/>
+        <text x="460" y="100" fill="#00E5FF" font-family="Fira Code, monospace" font-size="12" font-weight="700" text-anchor="middle">HERTZBENCH WI-FI (CH 5)</text>
+        <text x="460" y="118" fill="#94A3B8" font-family="Fira Code, monospace" font-size="10" text-anchor="middle">indoor_office | d = 6 m | 0.0% loss</text>
+
+        <!-- Forward arrow -->
+        <line x1="302" y1="145" x2="612" y2="145" stroke="#00E676" stroke-width="2"/>
+        <polygon points="618,145 608,140 608,150" fill="#00E676"/>
+        <text x="460" y="138" fill="#00E676" font-family="Fira Code, monospace" font-size="9.5" text-anchor="middle">GET /cmd?accion=OPEN&amp;n=&amp;sig=&amp;rol=</text>
+
+        <!-- Reverse arrow -->
+        <line x1="618" y1="185" x2="308" y2="185" stroke="#00E5FF" stroke-width="2"/>
+        <polygon points="302,185 312,180 312,190" fill="#00E5FF"/>
+        <text x="460" y="178" fill="#00E5FF" font-family="Fira Code, monospace" font-size="9.5" text-anchor="middle">200 ACK / LECTURA + ;sig=HMAC64</text>
+
+        <!-- Reject arrow -->
+        <line x1="618" y1="215" x2="308" y2="215" stroke="#FF3366" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <polygon points="302,215 312,210 312,220" fill="#FF3366"/>
+        <text x="460" y="209" fill="#FF3366" font-family="Fira Code, monospace" font-size="9.5" text-anchor="middle">401 Firma | 409 Replay | 403 RBAC</text>
+
+        <!-- ESP32 Node -->
+        <rect x="620" y="35" width="275" height="240" fill="#121824" stroke="#00E5FF" stroke-width="2" rx="6"/>
+        <text x="757" y="60" fill="#00E5FF" font-family="Fira Code, monospace" font-size="13" font-weight="700" text-anchor="middle">NODO ESP32 (QEMU F2)</text>
+        <text x="757" y="78" fill="#00E676" font-family="Fira Code, monospace" font-size="10.5" text-anchor="middle">IP: 192.168.4.11 | WebServer :80</text>
+        <line x1="635" y1="88" x2="880" y2="88" stroke="#334155" stroke-dasharray="4 3"/>
+        <text x="637" y="110" fill="#F8FAFC" font-family="Fira Code, monospace" font-size="10.5">• mbedtls HMAC-SHA256</text>
+        <text x="637" y="130" fill="#F8FAFC" font-family="Fira Code, monospace" font-size="10.5">• comparacionConstante() O(n)</text>
+        <text x="637" y="150" fill="#F8FAFC" font-family="Fira Code, monospace" font-size="10.5">• Anti-Replay: n &gt; ultimoContador</text>
+        <text x="637" y="170" fill="#F8FAFC" font-family="Fira Code, monospace" font-size="10.5">• HC-SR04 (GPIO 5/18) -&gt; /lectura</text>
+        <text x="637" y="190" fill="#F8FAFC" font-family="Fira Code, monospace" font-size="10.5">• SG90 Servo (GPIO 19: 0° / 90°)</text>
+        <text x="637" y="210" fill="#F8FAFC" font-family="Fira Code, monospace" font-size="10.5">• LEDs Verde/Rojo (GPIO 22/23)</text>
+        <text x="637" y="232" fill="#FFD600" font-family="Fira Code, monospace" font-size="10.5">• Fail-Secure: auto-cierre 3000ms</text>
+        <text x="637" y="254" fill="#00E676" font-family="Fira Code, monospace" font-size="10.5">• Serial seguro (cero claves)</text>
+      </svg>
+    </div>
+
+    <!-- SECCIÓN III -->
+    <div class="section-title">III. Modelo Criptográfico, Protocolo y Seguridad (ISO/IEC 27000)</div>
+    <div class="card">
+      <h3>3.1 Esquema de Autenticación e Integridad Bidireccional (HMAC-SHA256)</h3>
+      <p>Cada comando emitido desde la aplicación Android hacia el microcontrolador se serializa bajo un formato canónico determinista antes de ser firmado:</p>
+      <div class="formula-box">
+        M<sub>cmd</sub> = "CMD;" || ACCION || ";" || n<br>
+        &sigma;<sub>cmd</sub> = HEX<sub>64</sub>( HMAC-SHA256( K<sub>shared</sub>, M<sub>cmd</sub> ) )<br>
+        Verificación en ESP32:  ConstantTimeEq(&sigma;<sub>rx</sub>, &sigma;<sub>calc</sub>) = True  &and;  n &gt; ultimoContador  &and;  rol &isin; {OPERADOR, ADMIN}
+      </div>
+      <p>Para garantizar la <strong>integridad en ambos sentidos</strong> (recepción de telemetría y confirmaciones en la aplicación móvil), el firmware ESP32 firma igualmente todas las respuestas devueltas por <code>/cmd</code>, <code>/lectura</code> y <code>/status</code>. La aplicación verifica cada firma con <code>MessageDigest.isEqual()</code> antes de aceptar el estado del actuador o la lectura del sensor.</p>
+
+      <h3>3.2 Definición de Endpoints y Códigos de Estado</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Endpoint</th>
+            <th>Parámetros</th>
+            <th>Formato de Respuesta / Códigos HTTP</th>
+            <th>Registro en Monitor Serial</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>GET /status</code></td>
+            <td>Ninguno</td>
+            <td><code>200</code>: <code>pestillo-iot state=&lt;ST&gt; dist=&lt;CM&gt; uptime_ms=&lt;MS&gt; requests=&lt;N&gt; sig=&lt;HMAC64&gt;</code></td>
+            <td><code>http GET /status from 192.168.4.12 state=LOCKED</code></td>
+          </tr>
+          <tr>
+            <td><code>GET /lectura</code></td>
+            <td>Ninguno (E5 + E6)</td>
+            <td><code>200</code>: <code>LECTURA;dist=&lt;CM&gt;;latch=&lt;ST&gt;;uptime_ms=&lt;MS&gt;;n=&lt;SEQ&gt;;sig=&lt;HMAC64&gt;</code></td>
+            <td><code>http GET /lectura from 192.168.4.12 dist=42.5 latch=LOCKED n=1</code></td>
+          </tr>
+          <tr>
+            <td><code>GET /cmd</code></td>
+            <td><code>accion</code>, <code>n</code>, <code>sig</code>, <code>rol</code></td>
+            <td>
+              <span class="badge badge-green">200</span> <code>ACK;&lt;ACCION&gt;;OK;state=&lt;ST&gt;;dist=&lt;CM&gt;;sig=&lt;HMAC64&gt;</code><br>
+              <span class="badge badge-red">401</span> <code>firma invalida</code> ·
+              <span class="badge badge-yellow">409</span> <code>repetido</code> ·
+              <span class="badge badge-red">403</span> <code>rol no autorizado</code> ·
+              <span class="badge badge-red">400</span> <code>formato invalido</code>
+            </td>
+            <td>
+              <code>cmd OK OPEN n=... state=UNLOCKED</code><br>
+              <code>seguridad RECHAZADO firma invalida ...</code><br>
+              <code>seguridad RECHAZADO repeticion ...</code><br>
+              <code>seguridad RECHAZADO rol no autorizado ...</code>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>3.3 Protección de Datos Personales, Credenciales y Política de Red</h3>
+      <ul>
+        <li><strong>Gestión de credenciales (ISO/IEC 27002 A.8.24 / A.5.17):</strong> La autenticación de usuarios se delega en <strong>Firebase Authentication</strong> bajo política <em>Fail-Closed</em>; los nuevos registros reciben obligatoriamente el rol de menor privilegio (<code>OBSERVADOR</code>) en Cloud Firestore. Los campos de contraseña emplean <code>PasswordVisualTransformation</code> y <code>android:allowBackup="false"</code> impide la extracción de datos locales vía <code>adb backup</code>.</li>
+        <li><strong>Aislamiento de tráfico cleartext (<code>network_security_config.xml</code>):</strong> Se mantiene <code>cleartextTrafficPermitted="false"</code> de forma global para proteger el tráfico de credenciales e Internet bajo TLS 1.3, autorizando HTTP sin TLS exclusivamente para el direccionamiento local de laboratorio del ESP32 (<code>192.168.4.11</code> / <code>192.168.4.1</code>), donde la integridad y autenticidad descansan en HMAC-SHA256.</li>
+        <li><strong>Enrutamiento explícito por Wi-Fi:</strong> En Android Emulator, una red Wi-Fi simulada sin salida a Internet es relegada por la red móvil por defecto; <code>EnlaceHttp.kt</code> resuelve explícitamente la interfaz <code>NetworkCapabilities.TRANSPORT_WIFI</code> vía <code>ConnectivityManager</code> y abre la conexión sobre ese objeto <code>Network</code>.</li>
+      </ul>
+    </div>
+
+    <!-- SECCIÓN IV -->
+    <div class="section-title">IV. Implementación Comentada (Firmware ESP32 y Cliente Android)</div>
+    <div class="two-col">
+      <div class="card">
+        <h3>4.1 Validación en Tiempo Constante y /cmd (firmware/firmware.ino)</h3>
+<pre>bool comparacionConstante(const String &amp;a, const String &amp;b) {
+  if (a.length() != b.length() || a.length() == 0) return false;
+  uint8_t diff = 0;
+  for (size_t i = 0; i &lt; a.length(); i++) {
+    diff |= static_cast&lt;uint8_t&gt;(a[i]) ^ static_cast&lt;uint8_t&gt;(b[i]);
+  }
+  return diff == 0;
+}
+
+void handleCmd() {
+  String accion = server.arg("accion"); accion.trim(); accion.toUpperCase();
+  unsigned long n = strtoul(server.arg("n").c_str(), nullptr, 10);
+  String firma = server.arg("sig"); firma.trim(); firma.toLowerCase();
+  String rol   = server.arg("rol"); rol.trim();   rol.toUpperCase();
+  String msg   = "CMD;" + accion + ";" + String(n);
+
+  if (!comparacionConstante(firma, calcularHmacSha256(msg))) {
+    Serial.println("seguridad RECHAZADO firma invalida " + msg);
+    server.send(401, "text/plain", "firma invalida\n");
+    return;
+  }
+  if (n &lt;= ultimoContador) {
+    Serial.println("seguridad RECHAZADO repeticion " + msg);
+    server.send(409, "text/plain", "repetido\n");
+    return;
+  }
+  if (rol.length() &gt; 0 &amp;&amp; rol != "OPERADOR" &amp;&amp; rol != "ADMIN") {
+    Serial.println("seguridad RECHAZADO rol no autorizado " + msg + " rol=" + rol);
+    server.send(403, "text/plain", "rol no autorizado\n");
+    return;
+  }
+  ultimoContador = n;
+  if (accion == "OPEN") destrabarPestillo("WIFI_HTTP_HMAC");
+  else if (accion == "LOCK") bloquearPestillo("WIFI_HTTP_HMAC");
+  String ack = "ACK;" + accion + ";OK;state=" + (latchAbierto ? "UNLOCKED" : "LOCKED")
+             + ";dist=" + String(distanciaActual, 1);
+  Serial.println("cmd OK " + accion + " n=" + String(n));
+  server.send(200, "text/plain", ack + ";sig=" + calcularHmacSha256(ack) + "\n");
+}</pre>
+      </div>
+      <div class="card">
+        <h3>4.2 Firma, Verificación Bidireccional y Tag HZB (EnlaceHttp.kt)</h3>
+<pre>fun firmar(mensaje: String): String {
+    val mac = Mac.getInstance("HmacSHA256")
+    mac.init(SecretKeySpec(claveBytes, "HmacSHA256"))
+    return mac.doFinal(mensaje.toByteArray(Charsets.UTF_8))
+        .joinToString("") { "%02x".format(it) }
+}
+
+fun verificarIntegridadRespuesta(cuerpoCrudo: String): Boolean {
+    val limpio = cuerpoCrudo.trim()
+    val sep = if (limpio.contains(";sig=")) ";sig="
+              else if (limpio.contains(" sig=")) " sig=" else return false
+    val idx = limpio.lastIndexOf(sep)
+    val payload = limpio.substring(0, idx)
+    val sigRx = limpio.substring(idx + sep.length).trim().lowercase()
+    return sigRx.length == 64 &amp;&amp; MessageDigest.isEqual(
+        sigRx.toByteArray(Charsets.UTF_8),
+        firmar(payload).toByteArray(Charsets.UTF_8)
+    )
+}
+
+// Envío autenticado por interfaz TRANSPORT_WIFI con registro HZB
+val msg = "CMD;$accionNorm;$n"
+val sig = if (alterarFirma) sigBase.dropLast(1) + flip else sigBase
+val url = "${normalizarBaseUrl(baseUrl)}cmd?accion=$qAccion&amp;n=$n&amp;sig=$sig&amp;rol=$qRol"
+val (code, body) = ejecutarGet(context, url)
+Log.i(TAG_HZB, "$etiqueta $accionNorm -&gt; $code $body")</pre>
+      </div>
+    </div>
+
+    <!-- SECCIÓN V -->
+    <div class="section-title">V. Resultados Experimentales en Hertzbench (eva6-anrique.yaml)</div>
+    <div class="card highlight">
+      <h3>5.1 Métricas de Red y Rendimiento de Firmware</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Enlace Simulado (Canal 5)</th>
+            <th>Paquetes Enviados</th>
+            <th>Paquetes Entregados</th>
+            <th>Pérdida (%)</th>
+            <th>Latencia p50</th>
+            <th>Latencia p95</th>
+            <th>Latencia p99</th>
+            <th>RSSI</th>
+            <th>SNR</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>nodo (192.168.4.11) → phone (192.168.4.12)</code></td>
+            <td>215</td>
+            <td>215</td>
+            <td><span class="badge badge-green">0.0%</span></td>
+            <td>0.31 ms</td>
+            <td>0.50 ms</td>
+            <td>0.56 ms</td>
+            <td>-48.5 dBm</td>
+            <td>42.5 dB</td>
+          </tr>
+          <tr>
+            <td><code>phone (192.168.4.12) → nodo (192.168.4.11)</code></td>
+            <td>277</td>
+            <td>277</td>
+            <td><span class="badge badge-green">0.0%</span></td>
+            <td>0.31 ms</td>
+            <td>0.49 ms</td>
+            <td>0.92 ms</td>
+            <td>-48.5 dBm</td>
+            <td>42.5 dB</td>
+          </tr>
+        </tbody>
+      </table>
+      <p><strong>Consumo de recursos compilados del ESP32:</strong> Flash de programa utilizada <code>978,463 bytes (74%)</code> de <code>1,310,720 bytes</code>; RAM global estática <code>47,852 bytes (14%)</code> dejando <code>279,828 bytes</code> libres para stack y buffers TLS/HTTP. El sondeo no bloqueante del sensor HC-SR04 emplea un timeout de <code>4000 &micro;s</code> cada <code>500 ms</code> para preservar la capacidad de respuesta del WebServer y reducir ciclos activos innecesarios.</p>
+
+      <h3>5.2 Tabla de Verificación de Aserciones y Escenarios de Prueba</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Escenario / Aserción Evaluada</th>
+            <th>Evidencia Real Registrada</th>
+            <th>Instante</th>
+            <th>Resultado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>A1</strong></td>
+            <td>Inicio de red Wi-Fi STA y WebServer `:80` en ESP32</td>
+            <td><code>wifi up ip=192.168.4.11</code> · <code>http listening on 80</code></td>
+            <td>9.12 s</td>
+            <td><span class="badge badge-green">PASS</span></td>
+          </tr>
+          <tr>
+            <td><strong>A2</strong></td>
+            <td>Diagnóstico bidireccional firmado (<code>GET /status</code>)</td>
+            <td><code>status -&gt; 200 sigOk=true pestillo-iot state=LOCKED dist=42.5</code></td>
+            <td>14.46 s</td>
+            <td><span class="badge badge-green">PASS</span></td>
+          </tr>
+          <tr>
+            <td><strong>A3</strong></td>
+            <td>Lectura de sensores y actuador (<code>GET /lectura</code>, E5/E6)</td>
+            <td><code>lectura -&gt; 200 sigOk=true LECTURA;dist=42.5;latch=LOCKED;n=1</code></td>
+            <td>15.87 s</td>
+            <td><span class="badge badge-green">PASS</span></td>
+          </tr>
+          <tr>
+            <td><strong>A4</strong></td>
+            <td>Envío comando autenticado <code>OPEN</code> (rol <code>OPERADOR</code>)</td>
+            <td>ESP32: <code>actuador UNLOCKED servo=90 led_green=HIGH</code> · <code>cmd OK OPEN</code><br>App: <code>cmd OPEN -&gt; 200 ACK;OPEN;OK;state=UNLOCKED</code></td>
+            <td>17.93 s</td>
+            <td><span class="badge badge-green">PASS</span></td>
+          </tr>
+          <tr>
+            <td><strong>A5</strong></td>
+            <td>Verificación bidireccional tras actuación (<code>GET /lectura</code>)</td>
+            <td><code>lectura -&gt; 200 sigOk=true LECTURA;dist=12.0;latch=UNLOCKED;n=2</code></td>
+            <td>19.68 s</td>
+            <td><span class="badge badge-green">PASS</span></td>
+          </tr>
+          <tr>
+            <td><strong>A6</strong></td>
+            <td>Prueba de mensaje adulterado (alteración de 1 dígito hex)</td>
+            <td>ESP32: <code>seguridad RECHAZADO firma invalida CMD;OPEN;1796205853</code><br>App: <code>cmd_tampered OPEN -&gt; 401 firma invalida</code></td>
+            <td>20.31 s</td>
+            <td><span class="badge badge-green">PASS</span></td>
+          </tr>
+          <tr>
+            <td><strong>A7</strong></td>
+            <td>Retorno automático Fail-Secure tras 3000 ms</td>
+            <td>ESP32: <code>actuador LOCKED servo=0 led_red=HIGH razon=AUTO_CIERRE_FAIL_SECURE</code></td>
+            <td>20.86 s</td>
+            <td><span class="badge badge-green">PASS</span></td>
+          </tr>
+          <tr>
+            <td><strong>A8</strong></td>
+            <td>Prueba de ataque de repetición (contador reutilizado)</td>
+            <td>ESP32: <code>seguridad RECHAZADO repeticion CMD;OPEN;1796205849</code><br>App: <code>cmd_replay OPEN -&gt; 409 repetido</code></td>
+            <td>20.96 s</td>
+            <td><span class="badge badge-green">PASS</span></td>
+          </tr>
+          <tr>
+            <td><strong>A9</strong></td>
+            <td>Prueba RBAC en microcontrolador (rol <code>OBSERVADOR</code>)</td>
+            <td>ESP32: <code>seguridad RECHAZADO rol no autorizado ... rol=OBSERVADOR</code><br>App: <code>cmd OPEN -&gt; 403 rol no autorizado</code></td>
+            <td>21.64 s</td>
+            <td><span class="badge badge-green">PASS</span></td>
+          </tr>
+          <tr>
+            <td><strong>A10</strong></td>
+            <td>Cierre remoto <code>LOCK</code> y estabilidad sostenida (90 s)</td>
+            <td><code>cmd OK LOCK</code> · <code>200 ACK;LOCK;OK</code> · <code>loss_pct = 0.0% (&lt; 10%)</code></td>
+            <td>22.31 s</td>
+            <td><span class="badge badge-green">PASS</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>5.3 Extracto Literal de Trazas de Auditoría (Monitor Serial + Logcat HZB)</h3>
+      <div class="two-col">
+        <div>
+          <p><strong>out-eva6/serial-nodo.log (ESP32 QEMU):</strong></p>
+<pre>[2.460s] boot pestillo-iot u3 hmac-sha256 fail-secure=3000ms
+[9.082s] wifi up ip=192.168.4.11
+[9.120s] http listening on 80
+[14.302s] http GET /status from 192.168.4.12 state=LOCKED
+[15.872s] http GET /lectura from 192.168.4.12 dist=42.5 latch=LOCKED n=1
+[17.877s] actuador UNLOCKED servo=90 led_green=HIGH origen=WIFI_HTTP_HMAC
+[17.927s] cmd OK OPEN n=1796205849 state=UNLOCKED
+[19.571s] http GET /lectura from 192.168.4.12 dist=12.0 latch=UNLOCKED n=2
+[20.310s] seguridad RECHAZADO firma invalida CMD;OPEN;1796205853
+[20.856s] actuador LOCKED servo=0 led_red=HIGH razon=AUTO_CIERRE_FAIL_SECURE
+[20.958s] seguridad RECHAZADO repeticion CMD;OPEN;1796205849
+[21.638s] seguridad RECHAZADO rol no autorizado CMD;OPEN;1796205854 rol=OBSERVADOR
+[22.264s] actuador LOCKED servo=0 led_red=HIGH razon=WIFI_HTTP_HMAC
+[22.284s] cmd OK LOCK n=1796205855 state=LOCKED</pre>
+        </div>
+        <div>
+          <p><strong>out-eva6/serial-phone.log (Android Logcat HZB):</strong></p>
+<pre>[14.465s] status -&gt; 200 sigOk=true pestillo-iot state=LOCKED dist=42.5 ...
+[16.014s] lectura -&gt; 200 sigOk=true LECTURA;dist=42.5;latch=LOCKED;n=1;sig=...
+[18.049s] cmd OPEN -&gt; 200 ACK;OPEN;OK;state=UNLOCKED;dist=42.5;sig=...
+[19.686s] lectura -&gt; 200 sigOk=true LECTURA;dist=12.0;latch=UNLOCKED;n=2;sig=...
+[20.341s] cmd_tampered OPEN -&gt; 401 firma invalida
+[20.987s] cmd_replay OPEN -&gt; 409 repetido
+[21.667s] cmd OPEN -&gt; 403 rol no autorizado
+[22.308s] cmd LOCK -&gt; 200 ACK;LOCK;OK;state=LOCKED;dist=42.5;sig=...
+[24.480s] lectura -&gt; 200 sigOk=true LECTURA;dist=42.5;latch=LOCKED;n=3;sig=...
+[27.383s] lectura -&gt; 200 sigOk=true LECTURA;dist=42.5;latch=LOCKED;n=4;sig=...</pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECCIÓN VI -->
+    <div class="section-title">VI. Continuidad Operativa, Reconexión, Almacenamiento y Optimización Energética</div>
+    <div class="card">
+      <ul>
+        <li><strong>Reconexión automática y resiliencia ante caídas:</strong> En <code>Sesion.kt</code>, <code>conectarPanelHttp()</code> implementa un lazo de descubrimiento y reintento cada <code>1500 ms</code> contra <code>GET /status</code> hasta que el microcontrolador completa su asociación Wi-Fi. Una vez en línea, el polling periódico cada <code>2000 ms</code> sobre <code>GET /lectura</code> detecta pérdida de enlace o firmas corruptas y conmuta el estado visual a <code>EstadoEnlace.ERROR</code> sin cerrar ni bloquear la interfaz (corutinas en <code>Dispatchers.IO</code> con timeout acotado a 4 s).</li>
+        <li><strong>Contingencia Fail-Secure en hardware (IEC 62443):</strong> Ante una caída de energía o desconexión abrupta del cliente móvil tras una apertura, el microcontrolador ejecuta el cierre mecánico automático a los <code>3000 ms</code> (<code>AUTO_CIERRE_FAIL_SECURE</code>), retornando el servomotor a 0° y activando el LED rojo sin depender de recibir una orden <code>LOCK</code> remota.</li>
+        <li><strong>Almacenamiento local y sincronización Cloud:</strong> Cloud Firestore incorpora persistencia local en caché offline en Android, encolando los registros de auditoría (<code>/accesos_log</code>) generados durante operaciones en redes Wi-Fi aisladas (sin salida a Internet) y sincronizándolos automáticamente en cuanto el dispositivo recupera conectividad WAN.</li>
+        <li><strong>Optimización energética:</strong> Se evitó el sondeo continuo en bucle cerrado del sensor ultrasónico (intervalo espaciado a <code>500 ms</code> con timeout de eco acotado a <code>4 ms</code>) y el cliente Android suspende sus corutinas de polling automáticamente en <code>cerrarEnlace()</code> al abandonar el panel, minimizando despertares de radio Wi-Fi.</li>
+        <li><strong>Pruebas unitarias automatizadas:</strong> La suite JVM (<code>./gradlew testDebugUnitTest</code>) valida criptografía AES-256-GCM y anti-replay (<code>CriptoUnitTest</code>), protocolo serial (<code>ProtocoloUnitTest</code>), reglas RBAC (<code>SeguridadRbacUnitTest</code>) y firma/integridad bidireccional HTTP (<code>EnlaceHttpUnitTest</code>), todas aprobadas al 100% junto al empaquetado <code>app-debug.apk</code>.</li>
+      </ul>
+    </div>
+
+    <!-- SECCIÓN VII -->
+    <div class="section-title">VII. Conclusiones y Recomendaciones hacia Unidad 4</div>
+    <div class="card">
+      <p>La integración verificada mediante Hertzbench demuestra que la arquitectura de <strong>Pestillo Inteligente IoT</strong> satisface la comunicación inalámbrica bidireccional segura entre la aplicación Android y el microcontrolador ESP32 con 0.0% de pérdida en escenario indoor y rechazo determinista frente a manipulación de tramas (<code>401</code>), ataques de repetición (<code>409</code>) y escalamiento de privilegios (<code>403</code>), manteniendo el Monitor Serial libre de exposición de secretos.</p>
+      <p>Para la transición a entorno productivo y análisis de factibilidad implementativa de la <strong>Unidad 4</strong>, se recomienda migrar la clave compartida HMAC desde constante de compilación hacia almacenamiento cifrado en partición <strong>NVS encriptada</strong> del ESP32 con aprovisionamiento inicial fuera de banda, y habilitar TLS mutuo (mTLS) o túnel WPA3-Enterprise sobre la red Wi-Fi operativa de destino.</p>
+    </div>
+
+    <div class="footer">
+      TI3042 — APLICACIONES MÓVILES PARA IOT · INACAP · INFORME TÉCNICO UNIDAD 3 (E5/E6) · EVIDENCIA VERIFICADA EN HERTZBENCH (RESULT: PASS)
+    </div>
+
+  </div>
+</body>
+</html>

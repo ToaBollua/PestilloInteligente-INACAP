@@ -35,8 +35,8 @@ fun PantallaConexion(
     onCerrarSesion: () -> Unit
 ) {
     var modoSeleccionado by remember { mutableStateOf(ModoOperacion.PANEL) }
-    var medioSeleccionado by remember { mutableStateOf(MedioConexion.WIFI) }
-    var destinoTexto by remember { mutableStateOf("192.168.240.1") } // Default a Waydroid host IP
+    var medioSeleccionado by remember { mutableStateOf(MedioConexion.WIFI_HTTP) }
+    var destinoTexto by remember { mutableStateOf("http://192.168.4.11/") }
     var codigoPin by remember { mutableStateOf("123456") }
 
     val rol = Sesion.rolUsuario.collectAsState().value
@@ -174,16 +174,31 @@ fun PantallaConexion(
             Spacer(modifier = Modifier.height(6.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
+                FilterChip(
+                    selected = (medioSeleccionado == MedioConexion.WIFI_HTTP),
+                    onClick = {
+                        medioSeleccionado = MedioConexion.WIFI_HTTP
+                        destinoTexto = "http://192.168.4.11/"
+                    },
+                    label = { Text("HTTP HMAC", fontFamily = FontFamily.Monospace, fontSize = 11.sp) },
+                    leadingIcon = { Icon(Icons.Default.Router, contentDescription = null, tint = if (medioSeleccionado == MedioConexion.WIFI_HTTP) NeonGreen else TextMuted) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = CyberBorderBright,
+                        selectedLabelColor = NeonGreen,
+                        containerColor = CyberCard,
+                        labelColor = TextMuted
+                    ),
+                    modifier = Modifier.weight(1f)
+                )
                 FilterChip(
                     selected = (medioSeleccionado == MedioConexion.WIFI),
                     onClick = {
                         medioSeleccionado = MedioConexion.WIFI
                         destinoTexto = "192.168.240.1"
                     },
-                    label = { Text("Wi-Fi TCP (5050)", fontFamily = FontFamily.Monospace, fontSize = 12.sp) },
-                    leadingIcon = { Icon(Icons.Default.Router, contentDescription = null, tint = if (medioSeleccionado == MedioConexion.WIFI) NeonGreen else TextMuted) },
+                    label = { Text("TCP 5050", fontFamily = FontFamily.Monospace, fontSize = 11.sp) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = CyberBorderBright,
                         selectedLabelColor = NeonGreen,
@@ -198,15 +213,14 @@ fun PantallaConexion(
                         medioSeleccionado = MedioConexion.BLUETOOTH
                         destinoTexto = "00:11:22:33:44:55"
                     },
-                    label = { Text("Bluetooth RF", fontFamily = FontFamily.Monospace, fontSize = 12.sp) },
-                    leadingIcon = { Icon(Icons.Default.Bluetooth, contentDescription = null, tint = if (medioSeleccionado == MedioConexion.BLUETOOTH) NeonCyan else TextMuted) },
+                    label = { Text("BT RF", fontFamily = FontFamily.Monospace, fontSize = 11.sp) },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = CyberBorderBright,
                         selectedLabelColor = NeonCyan,
                         containerColor = CyberCard,
                         labelColor = TextMuted
                     ),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(0.85f)
                 )
             }
 
@@ -226,69 +240,97 @@ fun PantallaConexion(
                 OutlinedTextField(
                     value = destinoTexto,
                     onValueChange = { destinoTexto = it },
-                    label = { Text(if (medioSeleccionado == MedioConexion.BLUETOOTH) "DIRECCIÓN MAC BLUETOOTH" else "DIRECCIÓN IP GATEWAY (TCP)") },
+                    label = {
+                        Text(
+                            when (medioSeleccionado) {
+                                MedioConexion.BLUETOOTH -> "DIRECCIÓN MAC BLUETOOTH"
+                                MedioConexion.WIFI_HTTP -> "URL ESP32 HTTP (HERTZBENCH)"
+                                MedioConexion.WIFI -> "DIRECCIÓN IP GATEWAY (TCP)"
+                            }
+                        )
+                    },
                     singleLine = true,
                     colors = fieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                if (medioSeleccionado == MedioConexion.WIFI) {
+                if (medioSeleccionado == MedioConexion.WIFI || medioSeleccionado == MedioConexion.WIFI_HTTP) {
                     Spacer(modifier = Modifier.height(6.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         SuggestionChip(
-                            onClick = { destinoTexto = "192.168.4.1" },
-                            label = { Text("ESP32 AP (192.168.4.1)", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = NeonGreen) },
+                            onClick = { destinoTexto = if (medioSeleccionado == MedioConexion.WIFI_HTTP) "http://192.168.4.11/" else "192.168.4.1" },
+                            label = {
+                                Text(
+                                    if (medioSeleccionado == MedioConexion.WIFI_HTTP) "Hertzbench (192.168.4.11)" else "ESP32 AP (192.168.4.1)",
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 11.sp,
+                                    color = NeonGreen
+                                )
+                            },
                             colors = SuggestionChipDefaults.suggestionChipColors(containerColor = CyberCard),
                             border = SuggestionChipDefaults.suggestionChipBorder(true, borderColor = NeonGreen)
                         )
                         SuggestionChip(
-                            onClick = { destinoTexto = "192.168.240.1" },
-                            label = { Text("Waydroid", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = NeonCyan) },
+                            onClick = { destinoTexto = if (medioSeleccionado == MedioConexion.WIFI_HTTP) "http://192.168.4.1/" else "192.168.240.1" },
+                            label = {
+                                Text(
+                                    if (medioSeleccionado == MedioConexion.WIFI_HTTP) "ESP32 AP" else "Waydroid",
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 11.sp,
+                                    color = NeonCyan
+                                )
+                            },
                             colors = SuggestionChipDefaults.suggestionChipColors(containerColor = CyberCard),
                             border = SuggestionChipDefaults.suggestionChipBorder(true, borderColor = CyberBorderBright)
-                        )
-                        SuggestionChip(
-                            onClick = { destinoTexto = "127.0.0.1" },
-                            label = { Text("Local", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = TextMuted) },
-                            colors = SuggestionChipDefaults.suggestionChipColors(containerColor = CyberCard),
-                            border = SuggestionChipDefaults.suggestionChipBorder(true, borderColor = CyberBorder)
                         )
                     }
                 }
                 Spacer(modifier = Modifier.height(12.dp))
             }
 
-            OutlinedTextField(
-                value = codigoPin,
-                onValueChange = { if (it.length <= 6) codigoPin = it },
-                label = { Text("PIN CIFRADO AES (6 DÍGITOS)") },
-                leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                singleLine = true,
-                colors = fieldColors,
-                modifier = Modifier.fillMaxWidth()
-            )
+            if (medioSeleccionado != MedioConexion.WIFI_HTTP) {
+                OutlinedTextField(
+                    value = codigoPin,
+                    onValueChange = { if (it.length <= 6) codigoPin = it },
+                    label = { Text("PIN CIFRADO AES (6 DÍGITOS)") },
+                    leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                    singleLine = true,
+                    colors = fieldColors,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
 
             Spacer(modifier = Modifier.height(24.dp))
+
+            val habilitado = if (medioSeleccionado == MedioConexion.WIFI_HTTP && modoSeleccionado == ModoOperacion.PANEL) {
+                destinoTexto.isNotBlank()
+            } else {
+                codigoPin.length == 6
+            }
 
             Button(
                 onClick = {
                     if (modoSeleccionado == ModoOperacion.NODO) {
-                        Sesion.iniciarNodo(medioSeleccionado, codigoPin)
+                        val medioNodo = if (medioSeleccionado == MedioConexion.WIFI_HTTP) MedioConexion.WIFI else medioSeleccionado
+                        Sesion.iniciarNodo(medioNodo, codigoPin)
                         onNavegarNodo()
+                    } else if (medioSeleccionado == MedioConexion.WIFI_HTTP) {
+                        Sesion.conectarPanelHttp(destinoTexto, ejecutarAutoPrueba = false)
+                        onNavegarPanel()
                     } else {
                         Sesion.conectarPanel(medioSeleccionado, destinoTexto, codigoPin)
                         onNavegarPanel()
                     }
                 },
-                enabled = codigoPin.length == 6,
+                enabled = habilitado,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp)
-                    .border(1.dp, if (codigoPin.length == 6) NeonGreen else Color.Transparent, RoundedCornerShape(12.dp)),
+                    .border(1.dp, if (habilitado) NeonGreen else Color.Transparent, RoundedCornerShape(12.dp)),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = NeonGreen,

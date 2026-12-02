@@ -1,0 +1,45 @@
+# Escenario Hertzbench — Evaluación 6 (Unidad 3 TI3042)
+# Sistema Pestillo Inteligente IoT (Nicolás Anrique, Camilo Núñez, Diego Ibeas)
+# Conecta App Android (emulador pixel8) con ESP32 real (QEMU) por Wi-Fi simulado canal 5.
+# Valida:
+#   1. Arranque WebServer ESP32 :80 y lectura bidireccional (/status y /lectura firmados).
+#   2. Envío de comando OPEN firmado con HMAC-SHA256 + contador creciente (HTTP 200 ACK).
+#   3. Rechazo de comando con firma adulterada (HTTP 401 -> seguridad RECHAZADO firma invalida).
+#   4. Rechazo de ataque de repetición / replay (HTTP 409 -> seguridad RECHAZADO repeticion).
+#   5. Rechazo RBAC de rol OBSERVADOR (HTTP 403 -> seguridad RECHAZADO rol no autorizado).
+#   6. Estabilidad del enlace bidireccional dentro de rango (< 10% pérdida).
+
+name: eva6-anrique
+seed: 1
+duration: 30s
+environment:
+  preset: indoor_office
+  shadowing_sigma_db: 0
+nodes:
+  - id: nodo
+    board: esp32
+    firmware: ./firmware
+    position: [0, 0]
+    radios: [{ phy: wifi, channel: 5 }]
+  - id: phone
+    board: android
+    position: [6, 0]
+    radios: [{ phy: wifi, channel: 5 }]
+    android:
+      avd: pixel8
+      snapshot: true
+      apk: ./app/build/outputs/apk/debug/app-debug.apk
+      package: cl.inacap.pestilloiot
+      activity: .MainActivity
+      extras: { board_url: "http://192.168.4.11/" }
+assertions:
+  - serial: { node: nodo, contains: "http listening on 80", within: 25s }
+  - serial: { node: phone, contains: "-> 200 ACK;OPEN;OK", within: 25s }
+  - serial: { node: nodo, contains: "cmd OK OPEN", within: 25s }
+  - serial: { node: nodo, contains: "http GET /lectura", within: 25s }
+  - serial: { node: nodo, contains: "seguridad RECHAZADO firma invalida", within: 28s }
+  - serial: { node: nodo, contains: "seguridad RECHAZADO repeticion", within: 28s }
+  - serial: { node: nodo, contains: "seguridad RECHAZADO rol no autorizado", within: 28s }
+  - serial: { node: phone, contains: "cmd_tampered OPEN -> 401", within: 28s }
+  - serial: { node: phone, contains: "cmd_replay OPEN -> 409", within: 28s }
+  - metric: { link: "phone->nodo", phase: start, loss_pct: { lt: 10 } }
