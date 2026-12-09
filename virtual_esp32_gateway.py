@@ -86,6 +86,7 @@ class SimuladorESP32:
 
         self.running = True
         self.clients = []
+        self.seen_nonces = set()
         self.lock = threading.Lock()
 
     def log(self, tag: str, msg: str):
@@ -162,13 +163,21 @@ class SimuladorESP32:
                         continue
 
                     # Descifrar si aplica
-                    plana = descifrar_trama(linea, self.key_bytes)
-                    if not plana:
-                        # Si no pudo descifrar con key, probar si viene en plano
-                        plana = linea
+                    descifrado = descifrar_trama(linea, self.key_bytes)
+                    es_cifrado = bool(descifrado)
+                    plana = descifrado if es_cifrado else linea
 
                     self.log("CLIENTE_RX", f"Trama recibida: {plana}")
-                    self.procesar_comando(plana)
+                    self.procesar_comando(plana, conn=conn, es_cifrado=es_cifrado)
+
+            # Si el cliente cerró el socket sin enviar \n (ej: echo -n o raw payload)
+            if buffer.strip():
+                linea = buffer.strip()
+                descifrado = descifrar_trama(linea, self.key_bytes)
+                es_cifrado = bool(descifrado)
+                plana = descifrado if es_cifrado else linea
+                self.log("CLIENTE_RX", f"Trama recibida (sin delimitador): {plana}")
+                self.procesar_comando(plana, conn=conn, es_cifrado=es_cifrado)
 
         except Exception as e:
             self.log("GATEWAY_TCP", f"Desconexión de cliente {addr}: {e}")
@@ -179,13 +188,62 @@ class SimuladorESP32:
             conn.close()
             self.log("GATEWAY_TCP", f"Conexión cerrada para {addr}")
 
-    def procesar_comando(self, linea: str):
+    def procesar_comando(self, linea: str, conn: Optional[socket.socket] = None, es_cifrado: bool = False):
         partes = linea.split(";")
         if len(partes) < 3:
+            self.log("SEGURIDAD_TAMPER", f"⚠️ Trama malformada/incompleta: '{linea[:32]}' -> Rechazo silencioso (Fail-Closed)")
             return
         tipo, clave, valor = partes[0].upper(), partes[1], partes[2]
 
         if tipo == "CMD" and clave == "latch":
+            # 1. Fallo de autenticación criptográfica en inyecciones de texto plano sin cifrar
+            if self.key_bytes and not es_cifrado and len(partes) == 3:
+                self.log("SEGURIDAD_CRYPTO", f"⛔ Fallo de autenticación AES-256-GCM: Trama plano no autenticada '{linea}'. Descartada (Fail-Closed).")
+                return
+
+            # 2. Comando con validación estricta Anti-Replay y RBAC
+            if len(partes) >= 6:
+                rol = partes[3].upper()
+                ts_raw = partes[4]
+                nonce = partes[5].strip()
+
+                # Control Anti-Replay: Ventana de frescura temporal (10s) y Nonce único
+                ahora_ms = int(time.time() * 1000)
+                try:
+                    ts_val = int(ts_raw)
+                    if ts_val < 10000000000:
+                        ts_val *= 1000
+                    delta_s = abs(ahora_ms - ts_val) / 1000.0
+                except ValueError:
+                    delta_s = 999.0
+
+                if nonce in self.seen_nonces or delta_s > 10.0:
+                    self.log("SECURITY_ALERT", f"Anti-Replay Triggered: Nonce duplicado o Delta_TS > 10s (Δt={delta_s:.1f}s, Nonce={nonce}). Trama descartada. Status: REJECTED.")
+                    self.broadcast_mensaje("ACK;latch;REJECTED_SECURITY_VIOLATION")
+                    return
+
+                self.seen_nonces.add(nonce)
+
+                # Control de Roles (RBAC)
+                if valor == "OPEN":
+                    if rol in ["OPERADOR", "ADMIN"]:
+                        self.log("RBAC_GATEWAY", f"✅ Acceso concedido al rol '{rol}' con Nonce '{nonce}'")
+                        self.accionar_apertura(f"COMANDO_REMOTO_{rol}")
+                    else:
+                        self.log("SECURITY_ALERT", f"Acceso DENEGADO (RBAC): Rol '{rol}' restringido a solo lectura -> ACK;latch;REJECTED_UNAUTHORIZED")
+                        self.broadcast_mensaje("ACK;latch;REJECTED_UNAUTHORIZED")
+                elif valor == "LOCK":
+                    with self.lock:
+                        self.latch_state = "LOCKED"
+                        self.latch_angle = 0
+                    self.log("ACTUADOR_SG90", f"🔒 Bloqueo forzado por {rol}")
+                    self.broadcast_mensaje("ACK;latch;LOCKED")
+                    self.broadcast_mensaje("LECTURA;latch;LOCKED")
+                else:
+                    self.log("SEGURIDAD_TAMPER", f"⚠️ Parámetro desconocido '{valor}' -> Rechazo (Fail-Closed)")
+                return
+
+            # 3. Comandos cifrados estándar (compatibilidad hacia atrás)
             if valor == "OPEN":
                 self.accionar_apertura("COMANDO_REMOTO_ANDROID")
             elif valor == "LOCK":
@@ -195,6 +253,10 @@ class SimuladorESP32:
                 self.log("ACTUADOR_SG90", "🔒 Bloqueo forzado por comando remoto")
                 self.broadcast_mensaje("ACK;latch;LOCKED")
                 self.broadcast_mensaje("LECTURA;latch;LOCKED")
+            else:
+                self.log("SEGURIDAD_TAMPER", f"⚠️ Parámetro inválido '{valor}' para clave '{clave}' -> Rechazado (Fail-Closed)")
+        else:
+            self.log("SEGURIDAD_TAMPER", f"⚠️ Trama no autorizada/tamper detectado: '{tipo};{clave};{valor}' -> Rechazo silencioso (Fail-Closed)")
 
     def server_loop(self):
         srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -265,21 +327,31 @@ class SimuladorESP32:
                     print(f"Cifrado AES-256-GCM: {'ACTIVO (PIN ' + self.pin + ')' if HAVE_CRYPTO else 'DESACTIVADO (sin python-cryptography)'}")
                 else:
                     print("Comando no reconocido. Prueba con: dist <cm>, open, lock, status, exit")
-            except (KeyboardInterrupt, EOFError):
+            except KeyboardInterrupt:
                 self.running = False
+                break
+            except EOFError:
+                self.log("GATEWAY_TCP", "Modo headless/daemon detectado (EOF en stdin). Manteniendo bucle TCP activo.")
+                while self.running:
+                    try:
+                        time.sleep(1)
+                    except KeyboardInterrupt:
+                        self.running = False
+                        break
                 break
 
 
 if __name__ == "__main__":
-    puerto = 5050
-    pin = "123456"
-    if len(sys.argv) > 1:
-        try:
-            puerto = int(sys.argv[1])
-        except ValueError:
-            pass
-    if len(sys.argv) > 2:
-        pin = sys.argv[2]
+    import argparse
+    parser = argparse.ArgumentParser(description="Arnés de Simulación ESP32 Gateway (TI3042 INACAP)")
+    parser.add_argument("pos_port", nargs="?", type=int, default=None, help="Puerto TCP (posicional)")
+    parser.add_argument("pos_pin", nargs="?", type=str, default=None, help="PIN AES-256 (posicional)")
+    parser.add_argument("--port", "-p", type=int, default=5050, help="Puerto TCP (default: 5050)")
+    parser.add_argument("--pin", type=str, default="123456", help="PIN de derivación PBKDF2 (default: 123456)")
+
+    args = parser.parse_args()
+    puerto = args.pos_port if args.pos_port is not None else args.port
+    pin = args.pos_pin if args.pos_pin is not None else args.pin
 
     sim = SimuladorESP32(port=puerto, pin_cifrado=pin)
     sim.run_interactive()

@@ -17,3 +17,6 @@ __pycache__/
 *.class
 
 out-eva6/
+.pytest_cache/
+.kotlin/
+*.docx
