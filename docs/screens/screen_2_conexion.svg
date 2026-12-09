@@ -8,7 +8,7 @@
   
   <!-- User Pill -->
   <rect x="24" y="104" width="312" height="42" rx="8" fill="#0F172A" stroke="#334155" stroke-width="1"/>
-  <text x="36" y="126" fill="#F8FAFC" font-family="monospace" font-size="11">operador@inacap.cl</text>
+  <text x="36" y="126" fill="#F8FAFC" font-family="monospace" font-size="11">operator@glitchpoint.dev</text>
   <rect x="240" y="112" width="86" height="24" rx="4" fill="#00E676" fill-opacity="0.2"/>
   <text x="283" y="128" text-anchor="middle" fill="#00E676" font-family="monospace" font-weight="bold" font-size="10">OPERADOR</text>
 

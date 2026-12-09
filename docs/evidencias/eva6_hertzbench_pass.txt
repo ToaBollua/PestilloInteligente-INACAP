@@ -1,4 +1,4 @@
-# Evidencia Oficial de Ejecución — Evaluación 6 (Unidad 3 TI3042)
+# Official Execution Evidence — Hertzbench Wireless Verification
 Fecha: 2026-12-02
 Escenario: eva6-anrique.yaml
 Comando: ./run_eva6.sh

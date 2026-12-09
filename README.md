@@ -1,4 +1,4 @@
-# Pestillo Inteligente IoT
+# Smart Latch IoT (Pestillo Inteligente)
 
 ![Platform](https://img.shields.io/badge/Android-Kotlin%20%2F%20Jetpack%20Compose-3DDC84?style=flat-square&logo=android&logoColor=white)
 ![Hardware](https://img.shields.io/badge/MCU-ESP32%20DevKit%20v4-E7352C?style=flat-square&logo=espressif&logoColor=white)
@@ -6,107 +6,107 @@
 ![Cloud](https://img.shields.io/badge/Cloud-Firebase%20Auth%20%26%20Firestore-FFCA28?style=flat-square&logo=firebase&logoColor=black)
 ![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
 
-Sistema de control de acceso perimetral IoT de arquitectura distribuida que integra **microcontroladores ESP32** (sensor ultrasónico HC-SR04 + actuador servomotor SG90 en modo *Fail-Secure*) con una **aplicación móvil Android nativa en Kotlin / Jetpack Compose**, seguridad criptográfica de extremo a extremo (**HMAC-SHA256** con protección *anti-replay*, **AES-256-GCM** y **RBAC**), auditoría en tiempo real sobre **Cloud Firestore** y verificación automatizada en **Hertzbench** (ESP32 QEMU + Android Emulator).
+Distributed Fail-Secure IoT perimeter access-control system combining **ESP32 microcontrollers** (HC-SR04 ultrasonic proximity sensor + SG90 servo actuator) with a **native Android app built in Kotlin / Jetpack Compose**, end-to-end cryptographic protection (**HMAC-SHA256** with anti-replay counters, **AES-256-GCM**, and **RBAC**), real-time audit logging in **Cloud Firestore**, and automated RF/protocol verification in **Hertzbench** (ESP32 QEMU + Android Emulator).
 
-> **Demo en vivo (Hertzbench ESP32 + Android):** https://youtu.be/5PC7-aBsHIA
-
----
-
-## Arquitectura General
-
-A diferencia de las cerraduras inteligentes convencionales que concentran el lector exterior y el actuador en un solo gabinete vulnerable al puenteo físico, este proyecto desacopla la capa de sensado, la actuación mecánica y el control administrativo:
-
-- **Firmware ESP32 (`firmware/`, `hardware_dual_esp32/`, `hardware_single_esp32/`):**
-  - Sensado de proximidad ultrasónico (**HC-SR04**, umbral < 8 cm) y accionamiento mecánico (**SG90**, `0° LOCKED` / `90° UNLOCKED` con auto-cierre *Fail-Secure* a los 3 s).
-  - Servidor HTTP embebido con verificación **HMAC-SHA256 en tiempo constante**, contador monotónico **anti-replay** (`HTTP 409`) y control de roles **RBAC** en el propio nodo (`HTTP 403` para `OBSERVADOR`).
-  - Variantes disponibles para despliegue **Single-ESP32** (con soporte Wokwi) y **Dual-ESP32 vía ESP-NOW** (nodo sensor exterior + nodo actuador interior).
-- **Aplicación Móvil Android (`app/`):**
-  - Desarrollada en **Kotlin 2.0+** y **Jetpack Compose (Material 3)** con `StateFlow` (`minSdk 26`, `targetSdk 35`).
-  - Dos modos de operación: **Panel de Control (Operador / Observador)** y **Modo Nodo IoT**.
-  - Enlaces soportados: **Wi-Fi HTTP firmado (HMAC-SHA256)**, **Wi-Fi TCP (`:5050`)** y **Bluetooth clásico RFCOMM/SPP** con cifrado **AES-256-GCM** (derivación PBKDF2-HMAC-SHA256).
-  - Autenticación *Fail-Closed* mediante **Firebase Authentication**, auditoría en vivo en **Cloud Firestore** (`/accesos_log`) y notificaciones locales de alta prioridad (`alertas_pestillo`).
-- **Simulación y QA (`virtual_esp32_gateway.py`, `eva6-anrique.yaml`, `tests/`):**
-  - Gateway virtual en Python para pruebas sin hardware físico.
-  - Escenario reproducible en **Hertzbench** (ESP32 QEMU + emulador Android) con **10/10 aserciones aprobadas** (`0.0%` pérdida de paquetes, latencia p50 `0.30 ms`).
+> **Live Wireless Verification Demo (Hertzbench ESP32 + Android):** https://youtu.be/5PC7-aBsHIA
 
 ---
 
-## Flujo de Pantallas y Prototipo
+## System Architecture
 
-![Mockup de Pantallas Android](docs/mockup.png)
+Unlike conventional smart locks that bundle the exterior reader and mechanical actuator inside a single vulnerable enclosure, this architecture decouples sensing, physical actuation, and administrative control:
+
+- **ESP32 Firmware (`firmware/`, `hardware_dual_esp32/`, `hardware_single_esp32/`):**
+  - Ultrasonic proximity detection (**HC-SR04**, `< 8 cm` Request-to-Exit threshold) and mechanical bolt actuation (**SG90**, `0° LOCKED` / `90° UNLOCKED` with automatic 3-second *Fail-Secure* relocking).
+  - Embedded HTTP server enforcing **constant-time HMAC-SHA256** verification, monotonic **anti-replay** counters (`HTTP 409`), and on-device **RBAC** (`HTTP 403` for `OBSERVADOR`).
+  - Supports both **Single-ESP32** (with Wokwi simulation) and **Dual-ESP32 over ESP-NOW** (isolated exterior sensor node + interior actuator node).
+- **Native Android Application (`app/`):**
+  - Built with **Kotlin 2.0+** and **Jetpack Compose (Material 3)** using reactive `StateFlow` (`minSdk 26`, `targetSdk 35`).
+  - Dual operating modes: **Control Panel (Operator / Observer)** and **IoT Node Simulator**.
+  - Supported transports: **Signed Wi-Fi HTTP (HMAC-SHA256)**, **Wi-Fi TCP (`:5050`)**, and **Classic Bluetooth RFCOMM/SPP** with **AES-256-GCM** encryption (PBKDF2-HMAC-SHA256 key derivation).
+  - Fail-closed **Firebase Authentication**, real-time audit trail in **Cloud Firestore** (`/accesos_log`), and high-priority local alerts (`alertas_pestillo`).
+- **Simulation & Automated QA (`virtual_esp32_gateway.py`, `eva6-anrique.yaml`, `tests/`):**
+  - Python virtual gateway for host-side testing without physical boards.
+  - Reproducible **Hertzbench** wireless testbed (ESP32 QEMU + Android Emulator) passing **10/10 assertions** (`0.0%` packet loss, `0.30 ms` p50 latency).
+
+---
+
+## Interface & Hardware Preview
+
+![Android UI Screen Flow](docs/mockup.svg)
 
 <details>
-<summary>Ver diagrama de flujo y prototipo físico</summary>
+<summary>View system flowchart and physical prototype</summary>
 
-![Diagrama de Flujo del Sistema](docs/assets/diagrama_flujo_pestillo.png)
+![System Flowchart](docs/assets/diagrama_flujo_pestillo.png)
 
-![Prototipo Físico ESP32](docs/assets/pestillo_prototipo_fisico.jpg)
+![ESP32 Physical Prototype](docs/assets/pestillo_prototipo_fisico.jpg)
 
 </details>
 
 ---
 
-## Protocolo y Seguridad (ISO/IEC 27400 · IEC 62443)
+## Protocol & Security Model (ISO/IEC 27400 · IEC 62443)
 
-| Endpoint ESP32 (`:80`) | Parámetros | Respuesta |
+| ESP32 Endpoint (`:80`) | Parameters | Response |
 | :--- | :--- | :--- |
 | `GET /status` | — | `200`: `pestillo-iot state=<LOCKED\|UNLOCKED> dist=<cm> uptime_ms=<ms> requests=<n> sig=<hmac64>` |
 | `GET /lectura` | — | `200`: `LECTURA;dist=<cm>;latch=<LOCKED\|UNLOCKED>;uptime_ms=<ms>;n=<seq>;sig=<hmac64>` |
-| `GET /cmd` | `?accion=<OPEN\|LOCK>&n=<seq>&sig=<hmac64>&rol=<OPERADOR\|ADMIN\|OBSERVADOR>` | `200 ACK` · `401` firma inválida · `409` replay · `403` rol no autorizado · `400` formato inválido |
+| `GET /cmd` | `?accion=<OPEN\|LOCK>&n=<seq>&sig=<hmac64>&rol=<OPERADOR\|ADMIN\|OBSERVADOR>` | `200 ACK` · `401` invalid signature · `409` replay · `403` unauthorized role · `400` malformed |
 
-**Controles implementados:**
-- **Integridad bidireccional:** comandos (`CMD;<ACCION>;<CONTADOR>`) y respuestas firmados con `HMAC-SHA256` verificados en tiempo constante (`comparacionConstante` en ESP32 / `MessageDigest.isEqual` en Kotlin).
-- **Anti-Replay:** rechazo determinista (`HTTP 409`) ante cualquier secuencia `n <= ultimoContador`.
-- **RBAC en cliente y nodo:** `OPERADOR`/`ADMIN` habilitados para comandar apertura/cierre; `OBSERVADOR` restringido a solo lectura en UI y rechazado con `HTTP 403` por el firmware.
-- **Fail-Secure OT:** ante pérdida de enlace o vencimiento del temporizador de 3 s, el actuador retorna automáticamente a `LOCKED (0°)`.
-- **Hardening Android:** `allowBackup="false"`, `cleartextTrafficPermitted="false"` global (excepción acotada a la IP local del nodo emulado en `network_security_config.xml`) y cero credenciales en logs seriales.
+**Implemented Controls:**
+- **Bidirectional Integrity:** Commands (`CMD;<ACTION>;<COUNTER>`) and responses are signed with `HMAC-SHA256` and verified in constant time (`comparacionConstante` on ESP32 / `MessageDigest.isEqual` on Android).
+- **Anti-Replay Protection:** Deterministic `HTTP 409` rejection for any sequence number `n <= lastCounter`.
+- **Client & Edge RBAC:** `OPERADOR`/`ADMIN` can trigger lock/unlock commands; `OBSERVADOR` is restricted to read-only telemetry in the UI and rejected with `HTTP 403` on the microcontroller.
+- **Fail-Secure OT State:** On link loss or 3-second timeout expiration, the actuator automatically reverts to `LOCKED (0°)`.
+- **Android Hardening:** `allowBackup="false"`, global `cleartextTrafficPermitted="false"` (scoped local exception for the emulated node IP in `network_security_config.xml`), and zero credential leakage in serial logs.
 
 ---
 
-## Estructura del Repositorio
+## Repository Structure
 
 ```text
 .
-├── app/                     # Aplicación Android nativa (Kotlin + Jetpack Compose + Firebase)
-├── firmware/                # Firmware ESP32 Wi-Fi HTTP + HMAC-SHA256 + Anti-Replay (Hertzbench)
-├── hardware_dual_esp32/     # Firmware y guía para despliegue Dual-ESP32 vía ESP-NOW
-├── hardware_single_esp32/   # Firmware y esquema Wokwi para despliegue Single-ESP32
-├── docs/                    # Mockups, pantallas SVG, guías de conexión y evidencias de QA
-│   ├── assets/              # Diagramas de flujo, Wokwi y foto del prototipo físico
-│   ├── evidencias/          # Logs de pruebas E2E y corrida Hertzbench (10/10 PASS)
-│   └── screens/             # Pantallas SVG del flujo móvil
-├── tests/                   # Suite de pruebas E2E en Python (fases 0–5)
-├── virtual_esp32_gateway.py # Simulador TCP/AES-GCM de nodo ESP32 en host
-├── eva6-anrique.yaml        # Escenario de pruebas inalámbricas Hertzbench
-├── run_eva6.sh              # Runner automatizado para Hertzbench
-└── LICENSE                  # Licencia MIT
+├── app/                     # Native Android app (Kotlin + Jetpack Compose + Firebase)
+├── firmware/                # ESP32 Wi-Fi HTTP + HMAC-SHA256 + Anti-Replay firmware
+├── hardware_dual_esp32/     # Dual-ESP32 ESP-NOW firmware & wiring guide
+├── hardware_single_esp32/   # Single-ESP32 firmware & Wokwi schematic
+├── docs/                    # UI mockups, SVG screens, wiring guides, and QA evidence
+│   ├── assets/              # System flowchart, Wokwi diagram, and prototype photo
+│   ├── evidencias/          # E2E and Hertzbench verification logs (10/10 PASS)
+│   └── screens/             # Mobile UI flow SVGs
+├── tests/                   # Python E2E integration test suite
+├── virtual_esp32_gateway.py # Host-side TCP/AES-GCM ESP32 simulator
+├── eva6-anrique.yaml        # Hertzbench wireless test scenario
+├── run_eva6.sh              # Automated Hertzbench runner
+└── LICENSE                  # MIT License
 ```
 
 ---
 
-## Inicio Rápido
+## Quick Start
 
-### 1. Pruebas Unitarias y Compilación Android
+### 1. Android Unit Tests & Debug APK Build
 ```bash
 ./gradlew testDebugUnitTest assembleDebug
 ```
 
-### 2. Simulador Virtual ESP32 (sin hardware físico)
+### 2. Host-Side Virtual ESP32 Simulator (No Hardware Required)
 ```bash
-# Inicia el nodo virtual en el puerto TCP 5050 con PIN 123456
+# Start virtual gateway on TCP port 5050 with PIN 123456
 python3 virtual_esp32_gateway.py 5050 123456
 ```
-Comandos interactivos disponibles: `dist <cm>`, `open`, `lock`, `status`.
+Interactive console commands: `dist <cm>`, `open`, `lock`, `status`.
 
-### 3. Verificación Completa en Hertzbench (ESP32 QEMU + Android Emulator)
+### 3. Full Wireless Verification in Hertzbench (ESP32 QEMU + Android Emulator)
 ```bash
 ./run_eva6.sh
-# Salida esperada: RESULT: PASS (10/10 aserciones)
+# Expected output: RESULT: PASS (10/10 assertions)
 ```
 
 ---
 
-## Autores y Licencia
+## Credits & License
 
-Desarrollado por **Nicolás Anrique**, **Camilo Núñez** y **Diego Ibeas**.  
-Distribuido bajo licencia **MIT** — ver [LICENSE](LICENSE) para más detalles.
+Built by **GlitchPoint Studios Team**.  
+Distributed under the **MIT License** — see [LICENSE](LICENSE) for details.

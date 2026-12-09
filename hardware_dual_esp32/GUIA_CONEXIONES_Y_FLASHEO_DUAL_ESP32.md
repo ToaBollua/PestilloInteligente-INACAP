@@ -1,6 +1,6 @@
 # 🛠️ GUÍA TÁCTICA DE CONEXIONES Y FLASHEO DUAL ESP32: PESTILLO INTELIGENTE IoT
-**Asignatura:** Aplicaciones Móviles para IoT (TI3042) - INACAP  
-**Integrantes:** Nicolás Anrique, Camilo Núñez, Diego Ibeas  
+**Project:** Smart Latch IoT — GlitchPoint Studios
+**Team:** GlitchPoint Studios Team
 **Arquitectura:** Sistema Distribuido P2P con protocolo ESP-NOW (2.4 GHz) sobre 2 nodos ESP32-WROOM-32.
 
 ---

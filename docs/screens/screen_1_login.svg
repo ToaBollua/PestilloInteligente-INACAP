@@ -9,13 +9,13 @@
   <!-- Content -->
   <circle cx="180" cy="140" r="32" fill="#00E676" fill-opacity="0.1" stroke="#00E676" stroke-width="2"/>
   <text x="180" y="148" text-anchor="middle" font-size="28">🔒</text>
-  <text x="180" y="195" text-anchor="middle" fill="#F8FAFC" font-family="monospace" font-weight="bold" font-size="16">INACAP TI3042</text>
+  <text x="180" y="195" text-anchor="middle" fill="#F8FAFC" font-family="monospace" font-weight="bold" font-size="16">GLITCHPOINT IoT</text>
   <text x="180" y="215" text-anchor="middle" fill="#64748B" font-family="monospace" font-size="11">SISTEMA CONTROL DE ACCESO IOT</text>
   
   <!-- Email Input -->
   <rect x="24" y="240" width="312" height="52" rx="8" fill="#0F172A" stroke="#00E5FF" stroke-width="1"/>
   <text x="36" y="260" fill="#00E5FF" font-family="monospace" font-size="9">CORREO INSTITUCIONAL</text>
-  <text x="36" y="280" fill="#F8FAFC" font-family="monospace" font-size="13">operador@inacap.cl</text>
+  <text x="36" y="280" fill="#F8FAFC" font-family="monospace" font-size="13">operator@glitchpoint.dev</text>
 
   <!-- Pass Input -->
   <rect x="24" y="306" width="312" height="52" rx="8" fill="#0F172A" stroke="#334155" stroke-width="1"/>

@@ -1,8 +1,8 @@
 # 📑 INFORME TÉCNICO Y EVIDENCIAS DE PRUEBAS DE INTEGRACIÓN: FASE 0 & FASE 1
-**Asignatura:** Aplicaciones Móviles para IoT (TI3042) — INACAP  
-**Evaluación:** Unidad 2 — Evaluación Sumativa 2 (25%)  
+**Project:** Smart Latch IoT — GlitchPoint Studios
+**Scope:** End-to-End Integration & Security QA
 **Proyecto:** Pestillo Inteligente IoT Distribuido  
-**Estudiante:** Nicolás Anrique (Bollua)  
+**Team:** GlitchPoint Studios Team
 **Fecha:** 25 de Septiembre de 2026  
 **Entorno:** Host Linux (Arch x86_64) / Arnés Virtual Emulado (`virtual_esp32_gateway.py`)  
 

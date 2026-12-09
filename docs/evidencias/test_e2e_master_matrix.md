@@ -1,14 +1,14 @@
 # 🛡️ MATRIZ MAESTRA DE EVIDENCIAS Y CERTIFICACIÓN TÉCNICA E2E
-**Asignatura:** Aplicaciones Móviles para IoT (TI3042) — INACAP  
-**Evaluación:** Unidad 2 — Evaluación Sumativa 2 (25%)  
+**Project:** Smart Latch IoT — GlitchPoint Studios
+**Scope:** End-to-End Integration & Security QA
 **Proyecto:** Pestillo Inteligente IoT Distribuido  
-**Estudiante:** Nicolás Anrique (Bollua)  
+**Team:** GlitchPoint Studios Team
 **Fecha:** 25 de Septiembre de 2026  
 **Resultado Global:** 32/32 Pruebas Superadas (100% PASS)  
 
 ---
 
-## 1. Resumen Ejecutivo de la Evaluación
+## 1. Executive Summary
 
 Se ejecutaron tres suites automatizadas sobre el arnés host y el firmware simulado de ESP32 (`virtual_esp32_gateway.py`), cubriendo desde el transporte físico hasta la persistencia cloud y la auditoría criptográfica ISO/IEC 27400:
 
@@ -59,4 +59,4 @@ Se ejecutaron tres suites automatizadas sobre el arnés host y el firmware simul
 
 ## 3. Conclusión de Certificación
 
-Todas las dimensiones de la Evaluación Sumativa 2 (Unidad 2 TI3042) han sido demostradas empíricamente. El código fuente en Kotlin y el arnés de demostración se encuentran listos para presentación presencial y defensa de proyecto.
+All E2E functional and security verification suites passed empirically across the Kotlin Android client and virtual/physical ESP32 gateway.

@@ -1,8 +1,7 @@
 # 🔌 GUÍA DE ENSAMBLADO Y DESPLIEGUE EN UN SOLO ESP32 (HARDWARE FÍSICO)
-**Asignatura:** Aplicaciones Móviles para IoT (TI3042) — INACAP  
-**Evaluación:** Unidad 2 / Prototipo Físico Funcional  
-**Autor:** Nicolás Anrique, Camilo Núñez, Diego Ibeas & H0P3 OT-Kernel  
-
+**Project:** Smart Latch IoT — GlitchPoint Studios
+**Scope:** Functional Hardware Prototype
+**Team:** GlitchPoint Studios Team
 ---
 
 ## 📌 1. Visión General del Prototipo
@@ -60,7 +59,7 @@ Permite validar tanto en el simulador Wokwi como en hardware físico real:
    - Librería `ESP32Servo` instalada desde el Gestor de Librerías de Arduino.
 
 2. **Carga del Firmware:**
-   - Abre [`Pestillo_Single_ESP32.ino`](file:///home/bollua/homework/IoT/PestilloInteligente-INACAP/hardware_single_esp32/Pestillo_Single_ESP32.ino).
+   - Abre [`Pestillo_Single_ESP32.ino`](./Pestillo_Single_ESP32/Pestillo_Single_ESP32.ino).
    - Selecciona la placa: **DOIT ESP32 DEVKIT V1** (o tu variante de ESP32).
    - Conecta el ESP32 por USB y selecciona el puerto serial correspondiente (`/dev/ttyUSB0` o `/dev/ttyACM0`).
    - Haz clic en **Subir (Upload)**.
@@ -71,6 +70,6 @@ Permite validar tanto en el simulador Wokwi como en hardware físico real:
      2. Abre la app `Pestillo IoT`, selecciona **Panel de Control** ➔ **Bluetooth RF** ➔ Conectar.
      3. Pulsa **Destrabar Pestillo (3s)** y observa el movimiento del servo a 90°, el encendido del LED verde y el registro en tiempo real.
    - **Vía Wi-Fi TCP:**
-     1. Conéctate con el smartphone a la red Wi-Fi emitida por el ESP32: `Pestillo-IoT-Nodo` (Clave: `Inacap2026!`).
+     1. Conéctate con el smartphone a la red Wi-Fi emitida por el ESP32: `Pestillo-IoT-Nodo` (Clave: `ChangeMe2026!`).
      2. En la app Android, selecciona **Wi-Fi TCP (5050)** e ingresa la IP `192.168.4.1`.
      3. Acciona el cerrojo de forma remota.
